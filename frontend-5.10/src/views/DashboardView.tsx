@@ -82,6 +82,7 @@ interface DashboardPayload {
   invoice_summary_chart?: InvoiceSummaryChart
   status_langganan_chart?: LabelDataChart
   status_chart?: LabelDataChart
+  pelanggan_per_alamat_chart?: LabelDataChart
   alamat_chart?: LabelDataChart
   loyalitas_pembayaran_chart?: LabelDataChart
   loyalitas_chart?: LabelDataChart
@@ -248,7 +249,10 @@ export function DashboardView() {
     () => toChartRows(data?.status_langganan_chart || data?.status_chart),
     [data?.status_langganan_chart, data?.status_chart]
   )
-  const alamatRows = useMemo(() => toChartRows(data?.alamat_chart), [data?.alamat_chart])
+  const alamatRows = useMemo(
+    () => toChartRows(data?.pelanggan_per_alamat_chart || data?.alamat_chart),
+    [data?.pelanggan_per_alamat_chart, data?.alamat_chart]
+  )
   const loyalitasRows = useMemo(
     () => toChartRows(data?.loyalitas_pembayaran_chart || data?.loyalitas_chart),
     [data?.loyalitas_pembayaran_chart, data?.loyalitas_chart]
