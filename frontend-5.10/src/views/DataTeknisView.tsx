@@ -156,9 +156,18 @@ export function DataTeknisView() {
   const [bulkSyncLoading, setBulkSyncLoading] = useState(false)
   const [bulkSyncResult, setBulkSyncResult] = useState<{
     total_scanned?: number
+    total_matched?: number
     updated_count?: number
     not_found_count?: number
     message?: string
+    details?: Array<{
+      id_pelanggan?: string
+      nama?: string
+      pon?: number
+      sn?: string
+      rx_power?: string
+      status?: string
+    }>
   } | null>(null)
 
   // Scan Detected ONUs
@@ -411,10 +420,15 @@ export function DataTeknisView() {
     setExpandedRows((prev) => ({ ...prev, [item.id]: true }))
     setLiveOnuLoading((prev) => ({ ...prev, [item.id]: true }))
     try {
-      const res = await apiClient.get(`/data_teknis/${item.id}/live-onu`)
+      const res = await apiClient.get(`/data_teknis/${item.id}/live-onu`, {
+        timeout: 120000,
+        headers: { 'X-Skip-Network-Interceptor': 'true' },
+      })
       setLiveOnuMap((prev) => ({ ...prev, [item.id]: res.data }))
-    } catch {
-      setFeedback({ type: 'error', text: 'Gagal mengambil status Live ONU dari OLT.' })
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string; error?: string } }; message?: string }
+      const msg = e.response?.data?.message || e.response?.data?.error || e.message || 'Gagal mengambil status Live ONU dari OLT.'
+      setFeedback({ type: 'error', text: msg })
     } finally {
       setLiveOnuLoading((prev) => ({ ...prev, [item.id]: false }))
     }
@@ -450,7 +464,7 @@ export function DataTeknisView() {
       const res = await apiClient.post(
         '/data_teknis/bulk-sync-olt',
         { olt: bulkSyncOlt },
-        { timeout: 180000 },
+        { timeout: 180000, headers: { 'X-Skip-Network-Interceptor': 'true' } },
       )
       setBulkSyncResult(res.data?.data || { message: res.data?.message || 'Selesai' })
       setFeedback({ type: 'success', text: res.data?.message || `Sinkronisasi massal OLT ${bulkSyncOlt} selesai!` })
@@ -1386,7 +1400,7 @@ export function DataTeknisView() {
 
       {/* Bulk Auto-Sync OLT Dialog */}
       <Dialog open={bulkSyncOpen} onOpenChange={setBulkSyncOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className={bulkSyncResult?.details?.length ? 'sm:max-w-2xl' : 'sm:max-w-md'}>
           <DialogHeader>
             <DialogTitle>Auto-Sync Redaman ONU (Massal)</DialogTitle>
             <DialogDescription>
@@ -1410,11 +1424,40 @@ export function DataTeknisView() {
               </Select>
             </div>
             {bulkSyncResult && (
-              <div className="rounded-md border bg-muted/40 p-3 text-xs space-y-1">
-                <div>Total dipindai: <strong>{bulkSyncResult.total_scanned ?? '-'}</strong></div>
-                <div>Berhasil diperbarui: <strong>{bulkSyncResult.updated_count ?? '-'}</strong></div>
-                {bulkSyncResult.not_found_count !== undefined && (
-                  <div>Tidak ditemukan: <strong>{bulkSyncResult.not_found_count}</strong></div>
+              <div className="space-y-3">
+                <div className="rounded-md border bg-muted/40 p-3 text-xs grid grid-cols-3 gap-2">
+                  <div>Total dipindai: <strong>{bulkSyncResult.total_scanned ?? '-'}</strong></div>
+                  <div>Cocok: <strong>{bulkSyncResult.total_matched ?? bulkSyncResult.details?.length ?? '-'}</strong></div>
+                  <div>Diperbarui: <strong>{bulkSyncResult.updated_count ?? '-'}</strong></div>
+                </div>
+                {bulkSyncResult.details && bulkSyncResult.details.length > 0 && (
+                  <div className="max-h-64 overflow-y-auto rounded-md border">
+                    <Table>
+                      <TableHeader className="bg-muted/50">
+                        <TableRow>
+                          <TableHead className="text-[11px] py-2">Pelanggan / PPPoE</TableHead>
+                          <TableHead className="text-[11px] py-2">PON</TableHead>
+                          <TableHead className="text-[11px] py-2">SN</TableHead>
+                          <TableHead className="text-[11px] py-2">Rx Power</TableHead>
+                          <TableHead className="text-[11px] py-2">Status</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {bulkSyncResult.details.map((d, idx) => (
+                          <TableRow key={`${d.id_pelanggan || idx}-${idx}`}>
+                            <TableCell className="text-[11px] py-1.5">
+                              <div className="font-medium">{d.nama || '-'}</div>
+                              <div className="font-mono text-muted-foreground">{d.id_pelanggan || '-'}</div>
+                            </TableCell>
+                            <TableCell className="text-[11px] py-1.5 font-mono">{d.pon ?? '-'}</TableCell>
+                            <TableCell className="text-[11px] py-1.5 font-mono">{d.sn || '-'}</TableCell>
+                            <TableCell className="text-[11px] py-1.5 font-mono">{d.rx_power || '-'}</TableCell>
+                            <TableCell className="text-[11px] py-1.5">{d.status || '-'}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
                 )}
               </div>
             )}
