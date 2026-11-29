@@ -304,7 +304,7 @@ export function TroubleTicketReportView() {
       if (dateFrom) params.date_from = dateFrom
       if (dateTo) params.date_to = dateTo
       const r = await apiClient.get('/trouble-tickets/reports/category-performance', { params })
-      setCategoryPerformance(r.data.category_performance || [])
+      setCategoryPerformance(r.data.category_performance || r.data.performance || [])
     } catch {
       setCategoryPerformance([])
     } finally {
@@ -318,7 +318,7 @@ export function TroubleTicketReportView() {
       if (dateFrom) params.date_from = dateFrom
       if (dateTo) params.date_to = dateTo
       const r = await apiClient.get('/trouble-tickets/reports/user-performance', { params })
-      setUserPerformance(r.data.user_performance || [])
+      setUserPerformance(r.data.user_performance || r.data.performance || [])
     } catch {
       setUserPerformance([])
     }
