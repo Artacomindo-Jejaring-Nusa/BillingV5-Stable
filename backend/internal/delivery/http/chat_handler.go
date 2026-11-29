@@ -263,6 +263,7 @@ func (h *ChatHandler) CloseRoom(c *gin.Context) {
 	}
 
 	if websocket.GlobalChatHub != nil {
+		websocket.GlobalChatHub.ClearRoomHandover(rid)
 		websocket.GlobalChatHub.BroadcastToRoom(rid, "room_status_update", map[string]interface{}{
 			"room_id": rid,
 			"status":  "closed",
@@ -287,6 +288,7 @@ func (h *ChatHandler) ReopenRoom(c *gin.Context) {
 	}
 
 	if websocket.GlobalChatHub != nil {
+		websocket.GlobalChatHub.ClearRoomHandover(rid)
 		websocket.GlobalChatHub.BroadcastToRoom(rid, "room_status_update", map[string]interface{}{
 			"room_id": rid,
 			"status":  "open",

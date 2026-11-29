@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"strings"
 	"sync"
 	"time"
 
@@ -40,6 +41,7 @@ type ChatHub struct {
 	aiService      service.AIService
 	rooms          map[uint64]map[*ChatClient]bool
 	adminListeners map[*ChatClient]bool
+	handoverRooms  map[uint64]time.Time
 	register       chan *ChatClient
 	unregister     chan *ChatClient
 	mu             sync.RWMutex
@@ -53,9 +55,69 @@ func NewChatHub(chatUsecase domain.ChatUsecase, aiService service.AIService) *Ch
 		aiService:      aiService,
 		rooms:          make(map[uint64]map[*ChatClient]bool),
 		adminListeners: make(map[*ChatClient]bool),
+		handoverRooms:  make(map[uint64]time.Time),
 		register:       make(chan *ChatClient),
 		unregister:     make(chan *ChatClient),
 	}
+}
+
+// MarkRoomHandedOver marks a room as handed over to human agents so the bot stops replying.
+func (h *ChatHub) MarkRoomHandedOver(roomID uint64) {
+	if roomID == 0 {
+		return
+	}
+	h.mu.Lock()
+	if h.handoverRooms == nil {
+		h.handoverRooms = make(map[uint64]time.Time)
+	}
+	h.handoverRooms[roomID] = time.Now()
+	h.mu.Unlock()
+}
+
+// IsRoomHandedOver reports whether the room is currently waiting for or handled by a human agent.
+func (h *ChatHub) IsRoomHandedOver(roomID uint64) bool {
+	if roomID == 0 {
+		return false
+	}
+	h.mu.RLock()
+	at, ok := h.handoverRooms[roomID]
+	h.mu.RUnlock()
+	if !ok {
+		return false
+	}
+	if time.Since(at) > 2*time.Hour {
+		h.ClearRoomHandover(roomID)
+		return false
+	}
+	return true
+}
+
+// ClearRoomHandover clears the handover state (e.g. when a room is closed).
+func (h *ChatHub) ClearRoomHandover(roomID uint64) {
+	if roomID == 0 {
+		return
+	}
+	h.mu.Lock()
+	delete(h.handoverRooms, roomID)
+	h.mu.Unlock()
+}
+
+func hasRecentHandoverInHistory(history []domain.ChatMessage) bool {
+	for _, hMsg := range history {
+		if hMsg.SenderType == "admin" && time.Since(hMsg.CreatedAt) < 15*time.Minute {
+			return true
+		}
+		if hMsg.SenderType == "system" && time.Since(hMsg.CreatedAt) < 30*time.Minute {
+			lower := strings.ToLower(hMsg.Message)
+			if strings.Contains(lower, "antrean agen manusia") ||
+				strings.Contains(lower, "masuk dalam antrian") ||
+				strings.Contains(lower, "diteruskan ke antrean agen cs") ||
+				strings.Contains(lower, "dialihkan ke antrean customer support") {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func (h *ChatHub) Run() {
@@ -342,6 +404,14 @@ func (c *ChatClient) ReadPump() {
 			if c.Role == "customer" && c.Hub.aiService != nil && msgText != "" {
 				// A. Periksa apakah pelanggan meminta CS/agen manusia
 				if c.Hub.aiService.IsHumanHandoverRequested(msgText) {
+					// Jika sesi ini sudah dialihkan ke agen, bot tidak boleh mengirim pesan konfirmasi berulang kali
+					if c.Hub.IsRoomHandedOver(targetRoomID) {
+						log.Printf("[ChatHub] Handover already active for room %d, skipping duplicate bot confirmation", targetRoomID)
+						continue
+					}
+
+					c.Hub.MarkRoomHandedOver(targetRoomID)
+
 					// Beritahu admin/CS via broadcast bahwa ada pelanggan di antrean CS (Unassigned)
 					c.Hub.BroadcastToRoom(targetRoomID, "human_handover_requested", map[string]interface{}{
 						"room_id":        targetRoomID,
@@ -350,14 +420,14 @@ func (c *ChatClient) ReadPump() {
 						"message":        "Pelanggan meminta terhubung dengan Customer Support (Unassigned)",
 					})
 
-					// Kirim konfirmasi pengalihan sesi ke pelanggan (masuk antrean, status tetap unassigned)
+					// Kirim konfirmasi pengalihan sesi ke pelanggan hanya 1 kali
 					go func(roomID uint64, custName string) {
 						time.Sleep(300 * time.Millisecond)
 						greetingName := custName
 						if greetingName == "" {
 							greetingName = "Kakak"
 						}
-						confirmText := fmt.Sprintf("Baik Kak %s, percakapan Anda telah dialihkan ke antrean Customer Support. Staf kami akan segera bergabung dan melayani Anda dalam obrolan ini.\n\n---\n👤 Sesi dialihkan ke Antrean Agen Manusia", greetingName)
+						confirmText := fmt.Sprintf("Pesan Anda masuk dalam antrian dan sudah dihubungkan ke Agent kami. Staf kami akan segera bergabung dan melayani Anda dalam obrolan ini, Kak %s.\n\n---\n👤 Sesi dialihkan ke Antrean Agen Manusia", greetingName)
 
 						sysMsg := &domain.ChatMessage{
 							RoomID:      roomID,
@@ -389,6 +459,16 @@ func (c *ChatClient) ReadPump() {
 						return
 					}
 
+					// Jika room sudah dialihkan ke antrean agen atau sudah ditugaskan ke admin, hentikan bot
+					if client.Hub.IsRoomHandedOver(roomID) {
+						log.Printf("[ChatHub] AI skipped: Room %d is already in human agent queue", roomID)
+						return
+					}
+					if room.AssignedAdminID != nil && *room.AssignedAdminID > 0 {
+						log.Printf("[ChatHub] AI skipped: Room %d is assigned to admin #%d", roomID, *room.AssignedAdminID)
+						return
+					}
+
 					// Cek apakah ada admin/CS yang sedang aktif berada di room WebSocket saat ini
 					hasActiveAdminPeer := false
 					client.Hub.mu.RLock()
@@ -406,17 +486,15 @@ func (c *ChatClient) ReadPump() {
 						return
 					}
 
-					// 2. Ambil riwayat percakapan untuk mengecek apakah obrolan sedang aktif ditangani CS manusia
+					// 2. Ambil riwayat percakapan untuk mengecek apakah obrolan sedang aktif ditangani CS manusia atau sudah dialihkan ke antrean
 					ctxHist, cancelHist := context.WithTimeout(context.Background(), 4*time.Second)
 					history, _ := client.Hub.chatUsecase.GetRoomMessages(ctxHist, roomID, 40, 0)
 					cancelHist()
 
-					// Hanya lewati AI jika admin manusia baru saja membalas dalam 15 menit terakhir
-					for _, hMsg := range history {
-						if hMsg.SenderType == "admin" && time.Since(hMsg.CreatedAt) < 15*time.Minute {
-							log.Printf("[ChatHub] AI skipped: Room %d recently handled by human admin #%s (%v ago)", roomID, hMsg.SenderName, time.Since(hMsg.CreatedAt).Round(time.Second))
-							return
-						}
+					if hasRecentHandoverInHistory(history) {
+						client.Hub.MarkRoomHandedOver(roomID)
+						log.Printf("[ChatHub] AI skipped: Room %d has recent admin reply or active handover in history", roomID)
+						return
 					}
 
 					// 3. Tampilkan indikator "sedang mengetik..." ke pelanggan
@@ -473,6 +551,7 @@ func (c *ChatClient) ReadPump() {
 					// 7. Jika pertanyaan tidak terselesaikan oleh ML (fallback, komplain, kata kasar, atau butuh CS),
 					// siarkan notifikasi ke antrean Customer Support (status tetap Unassigned sampai diambil alih oleh admin)
 					if needsHandover {
+						client.Hub.MarkRoomHandedOver(roomID)
 						log.Printf("[ChatHub] Handover to human CS queue triggered for room %d (Unassigned)", roomID)
 
 						client.Hub.BroadcastToRoom(roomID, "human_handover_requested", map[string]interface{}{
