@@ -6,6 +6,7 @@ import (
 	"encoding/csv"
 	"errors"
 	"fmt"
+	"log"
 	"math"
 	"net"
 	"regexp"
@@ -317,23 +318,55 @@ func (u *dataTeknisUsecase) Update(ctx context.Context, id uint64, data *domain.
 		}
 	}
 
-	// Update fields
-	existing.IDPelanggan = data.IDPelanggan
-	existing.PasswordPppoe = data.PasswordPppoe
-	existing.ProfilePppoe = data.ProfilePppoe
-	existing.IPPelanggan = data.IPPelanggan
-	existing.IDVlan = data.IDVlan
-	existing.Olt = data.Olt
-	existing.OltCustom = data.OltCustom
-	existing.Pon = data.Pon
-	existing.Otb = data.Otb
-	existing.Odc = data.Odc
-	existing.OdpID = data.OdpID
-	existing.PortOdp = data.PortOdp
-	existing.Sn = data.Sn
-	existing.OnuPower = data.OnuPower
-	existing.SpeedtestProof = data.SpeedtestProof
-	existing.MikrotikServerID = data.MikrotikServerID
+	// Update fields (preserve existing pointer fields when omitted in partial PATCH)
+	if data.IDPelanggan != "" {
+		existing.IDPelanggan = data.IDPelanggan
+	}
+	if data.PasswordPppoe != "" {
+		existing.PasswordPppoe = data.PasswordPppoe
+	}
+	if data.ProfilePppoe != nil {
+		existing.ProfilePppoe = data.ProfilePppoe
+	}
+	if data.IPPelanggan != nil {
+		existing.IPPelanggan = data.IPPelanggan
+	}
+	if data.IDVlan != nil {
+		existing.IDVlan = data.IDVlan
+	}
+	if data.Olt != nil {
+		existing.Olt = data.Olt
+	}
+	if data.OltCustom != nil {
+		existing.OltCustom = data.OltCustom
+	}
+	if data.Pon != nil {
+		existing.Pon = data.Pon
+	}
+	if data.Otb != nil {
+		existing.Otb = data.Otb
+	}
+	if data.Odc != nil {
+		existing.Odc = data.Odc
+	}
+	if data.OdpID != nil {
+		existing.OdpID = data.OdpID
+	}
+	if data.PortOdp != nil {
+		existing.PortOdp = data.PortOdp
+	}
+	if data.Sn != nil {
+		existing.Sn = data.Sn
+	}
+	if data.OnuPower != nil {
+		existing.OnuPower = data.OnuPower
+	}
+	if data.SpeedtestProof != nil {
+		existing.SpeedtestProof = data.SpeedtestProof
+	}
+	if data.MikrotikServerID != nil {
+		existing.MikrotikServerID = data.MikrotikServerID
+	}
 
 	err = u.dataTeknisRepo.Update(ctx, existing)
 	if err != nil {
@@ -2130,6 +2163,8 @@ func (u *dataTeknisUsecase) BulkSyncOLT(ctx context.Context, oltName string) (*d
 		if needsUpdate {
 			if err := u.dataTeknisRepo.Update(ctx, matchedDT); err == nil {
 				result.UpdatedCount++
+			} else {
+				log.Printf("[BulkSyncOLT] gagal update data_teknis id=%d: %v", matchedDT.ID, err)
 			}
 		}
 
