@@ -55,8 +55,6 @@ import {
   AlertCircle,
   TrendingUp,
   PieChart as PieChartIcon,
-  Tag,
-  Users,
   Timer,
   AlertTriangle,
   Search,
@@ -235,12 +233,6 @@ function getDowntimeBadgeClass(minutes: number | null | undefined) {
   return 'bg-purple-100 text-purple-800 dark:bg-purple-950/50 dark:text-purple-300'
 }
 
-function getProgressBarColor(rate: number) {
-  if (rate >= 90) return 'bg-emerald-500'
-  if (rate >= 70) return 'bg-amber-500'
-  return 'bg-red-500'
-}
-
 function escapeCsvCell(val: unknown) {
   const str = String(val ?? '')
   if (str.includes(',') || str.includes('"') || str.includes('\n')) {
@@ -255,7 +247,6 @@ export function TroubleTicketReportView() {
   const [loading, setLoading] = useState(false)
   const [loadingMonthly, setLoadingMonthly] = useState(false)
   const [loadingCategory, setLoadingCategory] = useState(false)
-  const [loadingUser, setLoadingUser] = useState(false)
   const [loadingDowntime, setLoadingDowntime] = useState(false)
   const [loadingDetails, setLoadingDetails] = useState(false)
 
@@ -322,7 +313,6 @@ export function TroubleTicketReportView() {
   }, [dateFrom, dateTo])
 
   const loadUserPerformance = useCallback(async () => {
-    setLoadingUser(true)
     try {
       const params: Record<string, unknown> = {}
       if (dateFrom) params.date_from = dateFrom
@@ -331,8 +321,6 @@ export function TroubleTicketReportView() {
       setUserPerformance(r.data.user_performance || [])
     } catch {
       setUserPerformance([])
-    } finally {
-      setLoadingUser(false)
     }
   }, [dateFrom, dateTo])
 
@@ -858,132 +846,6 @@ export function TroubleTicketReportView() {
               </div>
             )}
           </CardContent>
-        </Card>
-      </div>
-
-      {/* Category & Technician Performance Tables */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Category Performance */}
-        <Card className="shadow-xs">
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Tag className="h-4 w-4 text-blue-600" />
-                <CardTitle className="text-sm font-semibold">Category Performance</CardTitle>
-              </div>
-              <Badge variant="secondary" className="text-xs">{categoryPerformance.length} Kategori</Badge>
-            </div>
-          </CardHeader>
-          <Separator />
-          <div className="overflow-x-auto">
-            {loadingCategory ? (
-              <div className="py-12 text-center text-xs text-muted-foreground">Memuat data...</div>
-            ) : categoryPerformance.length === 0 ? (
-              <div className="py-12 text-center text-xs text-muted-foreground">Belum ada data performa kategori</div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-muted/50/70">
-                    <TableHead className="text-xs">Kategori</TableHead>
-                    <TableHead className="text-xs text-right">Total</TableHead>
-                    <TableHead className="text-xs text-right">Resolved</TableHead>
-                    <TableHead className="text-xs">Resolution Rate</TableHead>
-                    <TableHead className="text-xs text-right">Avg Time</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {categoryPerformance.map((c) => (
-                    <TableRow key={c.category}>
-                      <TableCell>
-                        <Badge variant="outline" className="text-xs font-medium">
-                          {c.category_display || formatCategory(c.category)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right text-sm font-medium">{c.total_tickets}</TableCell>
-                      <TableCell className="text-right text-sm">{c.resolved_tickets}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2 min-w-[110px]">
-                          <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
-                            <div
-                              className={`h-full rounded-full ${getProgressBarColor(c.resolution_rate_percent)}`}
-                              style={{ width: `${Math.min(100, c.resolution_rate_percent)}%` }}
-                            />
-                          </div>
-                          <span className="text-xs font-semibold w-9 text-right">{Math.ceil(c.resolution_rate_percent)}%</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right text-xs font-medium text-muted-foreground">
-                        {formatHours(c.avg_resolution_hours)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </div>
-        </Card>
-
-        {/* Technician Performance */}
-        <Card className="shadow-xs">
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-emerald-600" />
-                <CardTitle className="text-sm font-semibold">Technician Performance</CardTitle>
-              </div>
-              <Badge variant="secondary" className="bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs">{userPerformance.length} Teknisi</Badge>
-            </div>
-          </CardHeader>
-          <Separator />
-          <div className="overflow-x-auto">
-            {loadingUser ? (
-              <div className="py-12 text-center text-xs text-muted-foreground">Memuat data...</div>
-            ) : userPerformance.length === 0 ? (
-              <div className="py-12 text-center text-xs text-muted-foreground">Belum ada data performa teknisi</div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-muted/50/70">
-                    <TableHead className="text-xs">Technician</TableHead>
-                    <TableHead className="text-xs text-right">Assigned</TableHead>
-                    <TableHead className="text-xs text-right">Resolved</TableHead>
-                    <TableHead className="text-xs">Resolution Rate</TableHead>
-                    <TableHead className="text-xs text-right">Avg Time</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {userPerformance.map((u) => (
-                    <TableRow key={u.user_id}>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <div className="h-7 w-7 rounded-full bg-muted border flex items-center justify-center text-xs font-bold text-foreground/90">
-                            {u.user_name.charAt(0).toUpperCase()}
-                          </div>
-                          <span className="text-sm font-medium text-foreground">{u.user_name}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right text-sm font-medium">{u.total_assigned}</TableCell>
-                      <TableCell className="text-right text-sm">{u.resolved_tickets}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2 min-w-[110px]">
-                          <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
-                            <div
-                              className={`h-full rounded-full ${getProgressBarColor(u.resolution_rate_percent)}`}
-                              style={{ width: `${Math.min(100, u.resolution_rate_percent)}%` }}
-                            />
-                          </div>
-                          <span className="text-xs font-semibold w-9 text-right">{Math.ceil(u.resolution_rate_percent)}%</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right text-xs font-medium text-muted-foreground">
-                        {formatHours(u.avg_resolution_hours)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </div>
         </Card>
       </div>
 
