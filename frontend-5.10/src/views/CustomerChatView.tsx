@@ -246,7 +246,7 @@ export function CustomerChatView() {
   const [selectedBrand, setSelectedBrand] = useState('ALL')
   const [selectedStatusTab, setSelectedStatusTab] = useState<'open' | 'closed' | 'all'>('open')
   const [selectedAssignment, setSelectedAssignment] = useState<'all' | 'mine' | 'unassigned'>('all')
-  const [roomCounts, setRoomCounts] = useState({ open: 0, closed: 0, all: 0, mine: 0, unassigned: 0 })
+  const [, setRoomCounts] = useState({ open: 0, closed: 0, all: 0, mine: 0, unassigned: 0 })
 
   // Active room & messages
   const [activeRoom, setActiveRoom] = useState<ChatRoom | null>(null)
@@ -587,26 +587,36 @@ export function CustomerChatView() {
     }
   }
 
+  // Hide empty rooms where customer only opened the portal without sending any message
+  const visibleRooms = useMemo(() => {
+    return rooms.filter((r) => {
+      const hasStartedChat = Boolean(r.last_message_text && r.last_message_text !== 'Obrolan dimulai')
+      return hasStartedChat || Boolean(r.assigned_admin_id) || (r.unread_count_admin || 0) > 0
+    })
+  }, [rooms])
+
   // Filtered rooms & counts
   const computedCounts = useMemo(() => {
     const brandFiltered =
-      selectedBrand === 'ALL' ? rooms : rooms.filter((r) => (r.brand || '').toUpperCase().includes(selectedBrand))
-    const open = roomCounts.open || brandFiltered.filter((r) => r.status !== 'closed').length
-    const closed = roomCounts.closed || brandFiltered.filter((r) => r.status === 'closed').length
-    const all = roomCounts.all || brandFiltered.length
+      selectedBrand === 'ALL'
+        ? visibleRooms
+        : visibleRooms.filter((r) => (r.brand || '').toUpperCase().includes(selectedBrand))
+    const open = brandFiltered.filter((r) => r.status !== 'closed').length
+    const closed = brandFiltered.filter((r) => r.status === 'closed').length
+    const all = brandFiltered.length
     const mine = brandFiltered.filter((r) => r.assigned_admin_id === user?.id).length
-    const unassigned = brandFiltered.filter((r) => !r.assigned_admin_id).length
+    const unassigned = brandFiltered.filter((r) => !r.assigned_admin_id && r.status !== 'closed').length
     const assigned = brandFiltered.filter((r) => Boolean(r.assigned_admin_id)).length
     return { open, closed, all, mine, unassigned, assigned }
-  }, [rooms, selectedBrand, roomCounts, user?.id])
+  }, [visibleRooms, selectedBrand, user?.id])
 
   const totalUnreadCount = useMemo(
-    () => rooms.reduce((sum, r) => sum + (r.unread_count_admin || 0), 0),
-    [rooms],
+    () => visibleRooms.reduce((sum, r) => sum + (r.unread_count_admin || 0), 0),
+    [visibleRooms],
   )
 
   const filteredRooms = useMemo(() => {
-    return rooms.filter((r) => {
+    return visibleRooms.filter((r) => {
       if (selectedBrand !== 'ALL' && !(r.brand || '').toUpperCase().includes(selectedBrand)) return false
       if (selectedStatusTab === 'open' && r.status === 'closed') return false
       if (selectedStatusTab === 'closed' && r.status !== 'closed') return false
@@ -621,7 +631,7 @@ export function CustomerChatView() {
       }
       return true
     })
-  }, [rooms, selectedBrand, selectedStatusTab, selectedAssignment, searchQuery, user?.id])
+  }, [visibleRooms, selectedBrand, selectedStatusTab, selectedAssignment, searchQuery, user?.id])
 
   // Slash command filtering
   const filteredSlashTemplates = useMemo(() => {
