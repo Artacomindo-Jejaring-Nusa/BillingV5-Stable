@@ -462,7 +462,7 @@ export function CustomerChatView() {
                   ...prev[idx],
                   last_message_text: data.message || (data.message_type === 'image' ? '📷 Gambar' : ''),
                   last_message_at: data.created_at,
-                  status: 'open',
+                  status: data.sender_type === 'customer' ? 'open' : prev[idx].status,
                   unread_count_admin:
                     !isCurrent && data.sender_type === 'customer'
                       ? (prev[idx].unread_count_admin || 0) + 1
@@ -474,7 +474,9 @@ export function CustomerChatView() {
               })
 
               if (activeRoomRef.current?.id === data.room_id) {
-                setActiveRoom((prev) => (prev ? { ...prev, status: 'open' } : prev))
+                if (data.sender_type === 'customer') {
+                  setActiveRoom((prev) => (prev ? { ...prev, status: 'open' } : prev))
+                }
                 setActiveMessages((prev) => {
                   const exists = prev.some(
                     (m) => (data.id && m.id === data.id) || (data.temp_id && m.temp_id === data.temp_id),
@@ -880,6 +882,8 @@ export function CustomerChatView() {
     try {
       if (sendClosingMessage && closingMessageText.trim()) {
         sendAdminTextMessage(closingMessageText.trim())
+        // Wait briefly so the closing WS message is saved before /close marks the room closed
+        await new Promise((resolve) => window.setTimeout(resolve, 350))
       }
       await apiClient.post(`/chat/rooms/${activeRoom.id}/close`)
       setActiveRoom((prev) => (prev ? { ...prev, status: 'closed' } : prev))
