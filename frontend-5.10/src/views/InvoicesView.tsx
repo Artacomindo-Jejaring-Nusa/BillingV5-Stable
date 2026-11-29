@@ -180,14 +180,34 @@ export function InvoicesView() {
       ])
 
       if (invRes.status === 'fulfilled') {
-        const raw = invRes.value.data?.data ?? invRes.value.data
-        setList(Array.isArray(raw) ? raw : [])
-        if (invRes.value.data?.total_count !== undefined) {
-          setTotalCount(invRes.value.data.total_count)
+        const resData = invRes.value.data
+        const raw = resData?.data ?? resData
+        const rows = Array.isArray(raw) ? raw : []
+        setList(rows)
+        const headerTotal = invRes.value.headers?.['x-total-count']
+        if (typeof resData?.total === 'number') {
+          setTotalCount(resData.total)
+        } else if (typeof resData?.total_count === 'number') {
+          setTotalCount(resData.total_count)
+        } else if (headerTotal !== undefined && !Number.isNaN(Number(headerTotal))) {
+          setTotalCount(Number(headerTotal))
+        } else if (countRes.status !== 'fulfilled') {
+          setTotalCount(rows.length)
         }
       }
-      if (countRes.status === 'fulfilled' && countRes.value.data?.count !== undefined) {
-        setTotalCount(countRes.value.data.count)
+      if (countRes.status === 'fulfilled') {
+        const cData = countRes.value.data
+        const parsedCount =
+          typeof cData === 'number'
+            ? cData
+            : typeof cData?.count === 'number'
+              ? cData.count
+              : typeof cData?.total === 'number'
+                ? cData.total
+                : undefined
+        if (parsedCount !== undefined) {
+          setTotalCount(parsedCount)
+        }
       }
     } catch {
       setFeedback({ type: 'error', text: 'Gagal memuat data invoice.' })
@@ -766,7 +786,7 @@ export function InvoicesView() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {[15, 25, 50, 100].map((n) => (
+                    {[10, 15, 25, 50, 100].map((n) => (
                       <SelectItem key={n} value={String(n)}>
                         {n}
                       </SelectItem>
