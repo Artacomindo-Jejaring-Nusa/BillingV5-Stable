@@ -191,6 +191,8 @@ export function OLTView() {
   const [loadingPonData, setLoadingPonData] = useState(false)
   const [loadingUplinks, setLoadingUplinks] = useState(false)
   const [onuSearch, setOnuSearch] = useState('')
+  const [onuStatusFilter, setOnuStatusFilter] = useState<'all' | 'online' | 'offline'>('all')
+  const [batchCheckingRx, setBatchCheckingRx] = useState(false)
   const [itemsPerPage, setItemsPerPage] = useState(10)
   const [currentPage, setCurrentPage] = useState(1)
 
@@ -333,7 +335,8 @@ export function OLTView() {
     setLoadingPonData(true)
     try {
       const res = await apiClient.get(`/olt/${oltId}/board/${board}/pon/${pon}/onus`)
-      setOnusList(res.data?.data || [])
+      const raw = res.data?.data
+      setOnusList(Array.isArray(raw) ? raw : [])
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } } }
       notify(e.response?.data?.message || 'Gagal memuat data ONU dari OLT', 'error')
@@ -347,7 +350,15 @@ export function OLTView() {
     setLoadingUplinks(true)
     try {
       const res = await apiClient.get(`/olt/${oltId}/uplinks`)
-      setUplinksData(res.data?.data || null)
+      const raw = res.data?.data
+      if (raw && typeof raw === 'object') {
+        setUplinksData({
+          cards: Array.isArray(raw.cards) ? raw.cards : [],
+          ports: Array.isArray(raw.ports) ? raw.ports : [],
+        })
+      } else {
+        setUplinksData(null)
+      }
     } catch {
       setUplinksData(null)
     } finally {
@@ -361,6 +372,7 @@ export function OLTView() {
     setSelectedBoard(1)
     setSelectedPon(1)
     setOnuSearch('')
+    setOnuStatusFilter('all')
     setCurrentPage(1)
     setShowExplorer(true)
     loadPonONUs(olt.id, 1, 1)
@@ -420,7 +432,7 @@ export function OLTView() {
     }
   }
 
-  const filteredOnus = useMemo(() => {
+  const searchedOnus = useMemo(() => {
     if (!onuSearch.trim()) return onusList
     const q = onuSearch.trim().toLowerCase()
     return onusList.filter(
@@ -433,14 +445,59 @@ export function OLTView() {
     )
   }, [onusList, onuSearch])
 
+  const countOnline = useMemo(() => searchedOnus.filter((o) => o.status?.toLowerCase() === 'online').length, [searchedOnus])
+  const countOffline = useMemo(() => searchedOnus.filter((o) => o.status?.toLowerCase() !== 'online').length, [searchedOnus])
+
+  const filteredOnus = useMemo(() => {
+    if (onuStatusFilter === 'online') return searchedOnus.filter((o) => o.status?.toLowerCase() === 'online')
+    if (onuStatusFilter === 'offline') return searchedOnus.filter((o) => o.status?.toLowerCase() !== 'online')
+    return searchedOnus
+  }, [searchedOnus, onuStatusFilter])
+
   const totalPages = Math.max(1, Math.ceil(filteredOnus.length / itemsPerPage))
   const paginatedOnus = useMemo(() => {
     const start = (currentPage - 1) * itemsPerPage
     return filteredOnus.slice(start, start + itemsPerPage)
   }, [filteredOnus, currentPage, itemsPerPage])
 
-  const countOnline = useMemo(() => filteredOnus.filter((o) => o.status?.toLowerCase() === 'online').length, [filteredOnus])
-  const countOffline = useMemo(() => filteredOnus.filter((o) => o.status?.toLowerCase() !== 'online').length, [filteredOnus])
+  const checkBatchRxPower = async () => {
+    if (!activeOlt || batchCheckingRx) return
+    const targets = paginatedOnus.filter((o) => !o.rx_power && o.status?.toLowerCase() === 'online')
+    if (targets.length === 0) {
+      notify('Semua ONU Online di halaman ini sudah memiliki nilai redaman.', 'success')
+      return
+    }
+    setBatchCheckingRx(true)
+    try {
+      const chunkSize = 5
+      for (let i = 0; i < targets.length; i += chunkSize) {
+        const chunk = targets.slice(i, i + chunkSize)
+        const results = await Promise.allSettled(
+          chunk.map((onu) =>
+            apiClient.get(`/olt/${activeOlt.id}/board/${selectedBoard}/pon/${selectedPon}/onu/${onu.onu_id}`)
+          )
+        )
+        const updates = new Map<number, string>()
+        results.forEach((r, idx) => {
+          if (r.status === 'fulfilled') {
+            const rx = r.value.data?.data?.rx_power
+            if (rx) updates.set(chunk[idx].onu_id, rx)
+          }
+        })
+        if (updates.size > 0) {
+          setOnusList((prev) =>
+            prev.map((o) => {
+              const rx = updates.get(o.onu_id)
+              return rx ? { ...o, rx_power: rx } : o
+            })
+          )
+        }
+      }
+      notify(`Redaman ${targets.length} ONU di halaman ini selesai dicek`, 'success')
+    } finally {
+      setBatchCheckingRx(false)
+    }
+  }
 
   const parsedDiagnostics = useMemo(() => {
     if (!selectedOnuDetail?.description) return null
@@ -748,7 +805,7 @@ export function OLTView() {
 
       {/* PON Explorer & Telemetry Dialog */}
       <Dialog open={showExplorer} onOpenChange={setShowExplorer}>
-        <DialogContent className="w-[95vw] sm:max-w-6xl max-h-[90vh] flex flex-col p-0 overflow-hidden">
+        <DialogContent className="w-[96vw] sm:max-w-7xl max-h-[92vh] flex flex-col p-0 overflow-hidden">
           <div className="px-5 py-4 border-b bg-card flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="p-2 rounded-lg bg-muted text-foreground/90">
@@ -819,7 +876,11 @@ export function OLTView() {
                     />
                   </div>
 
-                  <div className="flex items-center gap-2 ml-auto">
+                  <div className="flex items-center gap-2 ml-auto flex-wrap">
+                    <Button variant="outline" size="sm" onClick={() => void checkBatchRxPower()} disabled={batchCheckingRx || loadingPonData}>
+                      <Activity className={`h-3.5 w-3.5 mr-1 ${batchCheckingRx ? 'animate-pulse text-blue-600' : ''}`} />
+                      {batchCheckingRx ? 'Mengecek Redaman...' : 'Cek Redaman Halaman'}
+                    </Button>
                     <Button variant="outline" size="sm" onClick={openEmptyIdsDialog} disabled={loadingEmptyIds}>
                       <Hash className="h-3.5 w-3.5 mr-1" />
                       {loadingEmptyIds ? 'Loading...' : 'Cek Slot Kosong'}
@@ -831,15 +892,39 @@ export function OLTView() {
                   </div>
                 </div>
 
-                {/* Counters */}
+                {/* Clickable Status Filter Badges */}
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <Badge variant="outline" className="bg-card">Total ONU: {filteredOnus.length}</Badge>
-                  <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-50">
+                  <button
+                    type="button"
+                    onClick={() => { setOnuStatusFilter('all'); setCurrentPage(1) }}
+                    className={`rounded-full px-2.5 py-0.5 border font-medium transition-colors ${
+                      onuStatusFilter === 'all' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card hover:bg-muted'
+                    }`}
+                  >
+                    Total ONU: {searchedOnus.length}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setOnuStatusFilter(onuStatusFilter === 'online' ? 'all' : 'online'); setCurrentPage(1) }}
+                    className={`rounded-full px-2.5 py-0.5 border font-medium transition-colors ${
+                      onuStatusFilter === 'online'
+                        ? 'bg-emerald-600 text-white border-emerald-600'
+                        : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                    }`}
+                  >
                     Online: {countOnline}
-                  </Badge>
-                  <Badge className="bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-50">
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setOnuStatusFilter(onuStatusFilter === 'offline' ? 'all' : 'offline'); setCurrentPage(1) }}
+                    className={`rounded-full px-2.5 py-0.5 border font-medium transition-colors ${
+                      onuStatusFilter === 'offline'
+                        ? 'bg-rose-600 text-white border-rose-600'
+                        : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                    }`}
+                  >
                     Offline: {countOffline}
-                  </Badge>
+                  </button>
                 </div>
 
                 {/* ONUs Table */}
@@ -969,15 +1054,19 @@ export function OLTView() {
                           <Cpu className="h-4 w-4 text-blue-600" /> Kartu Terpasang (Line Cards)
                         </h3>
                         <div className="divide-y">
-                          {uplinksData.cards.map((c, idx) => (
-                            <div key={idx} className="py-2.5 flex items-center justify-between text-xs">
-                              <div>
-                                <div className="font-semibold text-foreground">{c.type}</div>
-                                <div className="text-muted-foreground">Role: {c.role}</div>
+                          {(uplinksData.cards ?? []).length === 0 ? (
+                            <div className="py-6 text-center text-xs text-muted-foreground">Tidak ada data line card</div>
+                          ) : (
+                            (uplinksData.cards ?? []).map((c, idx) => (
+                              <div key={idx} className="py-2.5 flex items-center justify-between text-xs">
+                                <div>
+                                  <div className="font-semibold text-foreground">{c.type}</div>
+                                  <div className="text-muted-foreground">Role: {c.role}</div>
+                                </div>
+                                <Badge variant="outline">Slot {c.slot}</Badge>
                               </div>
-                              <Badge variant="outline">Slot {c.slot}</Badge>
-                            </div>
-                          ))}
+                            ))
+                          )}
                         </div>
                       </CardContent>
                     </Card>
@@ -997,23 +1086,31 @@ export function OLTView() {
                             </TableRow>
                           </TableHeader>
                           <TableBody>
-                            {uplinksData.ports.map((port, idx) => (
-                              <TableRow key={idx}>
-                                <TableCell className="font-mono text-xs font-bold">{port.name}</TableCell>
-                                <TableCell><Badge variant="secondary" className="text-[10px]">{port.kind}</Badge></TableCell>
-                                <TableCell className="text-center">
-                                  <Badge className={port.admin_status === 'up' ? 'bg-emerald-100 text-emerald-800' : 'bg-muted text-muted-foreground'}>
-                                    {port.admin_status}
-                                  </Badge>
+                            {(uplinksData.ports ?? []).length === 0 ? (
+                              <TableRow>
+                                <TableCell colSpan={5} className="py-6 text-center text-xs text-muted-foreground">
+                                  Tidak ada data port uplink
                                 </TableCell>
-                                <TableCell className="text-center">
-                                  <Badge className={port.oper_status === 'up' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}>
-                                    {port.oper_status}
-                                  </Badge>
-                                </TableCell>
-                                <TableCell className="text-right font-mono text-xs">{port.speed_mbps} Mbps</TableCell>
                               </TableRow>
-                            ))}
+                            ) : (
+                              (uplinksData.ports ?? []).map((port, idx) => (
+                                <TableRow key={idx}>
+                                  <TableCell className="font-mono text-xs font-bold">{port.name}</TableCell>
+                                  <TableCell><Badge variant="secondary" className="text-[10px]">{port.kind}</Badge></TableCell>
+                                  <TableCell className="text-center">
+                                    <Badge className={port.admin_status === 'up' ? 'bg-emerald-100 text-emerald-800' : 'bg-muted text-muted-foreground'}>
+                                      {port.admin_status}
+                                    </Badge>
+                                  </TableCell>
+                                  <TableCell className="text-center">
+                                    <Badge className={port.oper_status === 'up' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}>
+                                      {port.oper_status}
+                                    </Badge>
+                                  </TableCell>
+                                  <TableCell className="text-right font-mono text-xs">{port.speed_mbps} Mbps</TableCell>
+                                </TableRow>
+                              ))
+                            )}
                           </TableBody>
                         </Table>
                       </CardContent>
