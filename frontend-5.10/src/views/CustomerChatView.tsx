@@ -46,6 +46,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 interface ChatAdmin {
   id: number
@@ -350,7 +351,9 @@ export function CustomerChatView() {
 
   const fetchRooms = useCallback(
     async (silent = false) => {
-      if (!silent) setIsLoadingRooms(true)
+      if (!silent) {
+        setIsLoadingRooms((prev) => (roomsRef.current.length === 0 ? true : prev))
+      }
       try {
         const res = await apiClient.get('/chat/rooms', {
           params: { page: 1, page_size: 100 },
@@ -368,6 +371,13 @@ export function CustomerChatView() {
     },
     [fetchRoomCounts],
   )
+
+  const roomsRef = useRef<ChatRoom[]>([])
+  roomsRef.current = rooms
+  const fetchRoomsRef = useRef(fetchRooms)
+  fetchRoomsRef.current = fetchRooms
+  const fetchRoomCountsRef = useRef(fetchRoomCounts)
+  fetchRoomCountsRef.current = fetchRoomCounts
 
   const fetchTemplates = useCallback(async () => {
     try {
@@ -418,7 +428,7 @@ export function CustomerChatView() {
               ws.send(JSON.stringify({ event: 'ping', data: {} }))
             }
           }, 25000)
-          void fetchRooms(true)
+          void fetchRoomsRef.current(true)
         }
 
         ws.onmessage = (evt) => {
@@ -444,7 +454,7 @@ export function CustomerChatView() {
               setRooms((prev) => {
                 const idx = prev.findIndex((r) => r.id === data.room_id)
                 if (idx === -1) {
-                  void fetchRooms(true)
+                  void fetchRoomsRef.current(true)
                   return prev
                 }
                 const isCurrent = activeRoomRef.current?.id === data.room_id
@@ -486,7 +496,7 @@ export function CustomerChatView() {
               if (activeRoomRef.current?.id === data.room_id) {
                 setActiveRoom((prev) => (prev ? { ...prev, status: data.status } : prev))
               }
-              void fetchRoomCounts()
+              void fetchRoomCountsRef.current()
             } else if (event === 'room_assigned') {
               setRooms((prev) =>
                 prev.map((r) =>
@@ -502,7 +512,7 @@ export function CustomerChatView() {
                     : prev,
                 )
               }
-              void fetchRoomCounts()
+              void fetchRoomCountsRef.current()
             } else if (event === 'room_unassigned') {
               setRooms((prev) =>
                 prev.map((r) => (r.id === data.room_id ? { ...r, assigned_admin_id: null, assigned_admin: null } : r)),
@@ -510,7 +520,7 @@ export function CustomerChatView() {
               if (activeRoomRef.current?.id === data.room_id) {
                 setActiveRoom((prev) => (prev ? { ...prev, assigned_admin_id: null, assigned_admin: null } : prev))
               }
-              void fetchRoomCounts()
+              void fetchRoomCountsRef.current()
             }
           } catch {
             // ignore
@@ -538,12 +548,16 @@ export function CustomerChatView() {
       if (reconnectTimer) window.clearTimeout(reconnectTimer)
       wsRef.current?.close()
     }
-  }, [user?.id, user?.name, fetchRooms, fetchRoomCounts, scrollToBottom, sendWsEvent, showToast])
+  }, [user?.id, user?.name, scrollToBottom, sendWsEvent, showToast])
 
   useEffect(() => {
-    void fetchRooms()
+    void fetchRoomsRef.current()
     void fetchTemplates()
-  }, [fetchRooms, fetchTemplates])
+  }, [fetchTemplates])
+
+  useEffect(() => {
+    void fetchRoomCounts()
+  }, [fetchRoomCounts])
 
   // Select room
   const selectRoom = async (room: ChatRoom) => {
@@ -1163,72 +1177,99 @@ export function CustomerChatView() {
                 </p>
               </div>
             ) : (
-              filteredRooms.map((room) => {
-                const active = activeRoom?.id === room.id
-                const name = room.pelanggan?.nama || `Pelanggan #${room.pelanggan_id}`
-                return (
-                  <button
-                    key={room.id}
-                    type="button"
-                    onClick={() => void selectRoom(room)}
-                    className={`w-full text-left px-3.5 py-3 flex items-start gap-3 transition-colors hover:bg-muted/50 ${
-                      active ? 'bg-primary/5 border-l-2 border-l-primary' : ''
-                    }`}
-                  >
-                    <div className="relative shrink-0 mt-0.5">
-                      <div
-                        className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold ${getBrandAvatarClass(
-                          room.brand,
-                        )}`}
-                      >
-                        {getInitials(name)}
-                      </div>
-                      {room.status !== 'closed' && (
-                        <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-background bg-emerald-500" />
-                      )}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="text-xs font-bold truncate">{name}</span>
-                        <span className="text-[10px] text-muted-foreground shrink-0 tabular-nums">
-                          {formatTimestamp(room.last_message_at)}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2 mt-0.5">
-                        <span className="text-xs text-muted-foreground truncate">
-                          {room.last_message_text || 'Mulai obrolan...'}
-                        </span>
-                        {room.unread_count_admin > 0 && (
-                          <Badge className="bg-rose-600 text-white text-[10px] h-4 px-1.5 shrink-0">
-                            {room.unread_count_admin > 99 ? '99+' : room.unread_count_admin}
-                          </Badge>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
-                        <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4">
-                          {getBrandShortLabel(room.brand)}
-                        </Badge>
-                        {room.status === 'closed' && (
-                          <span className="text-[10px] text-muted-foreground">• Resolved</span>
-                        )}
-                        {room.assigned_admin_id === user?.id ? (
-                          <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 text-primary border-primary/40">
-                            Saya
-                          </Badge>
-                        ) : !room.assigned_admin_id ? (
-                          <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 text-amber-600 border-amber-300">
-                            Unassigned
-                          </Badge>
-                        ) : (
-                          <span className="text-[10px] text-muted-foreground truncate max-w-[90px]">
-                            {room.assigned_admin?.nama || room.assigned_admin?.name || 'Admin'}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </button>
-                )
-              })
+              <TooltipProvider delayDuration={250}>
+                {filteredRooms.map((room) => {
+                  const active = activeRoom?.id === room.id
+                  const name = room.pelanggan?.nama || `Pelanggan #${room.pelanggan_id}`
+                  const hasStartedChat = Boolean(room.last_message_text && room.last_message_text !== 'Obrolan dimulai')
+                  const tooltipText = !hasStartedChat && !room.assigned_admin_id
+                    ? 'Pelanggan baru membuka ruang chat dan belum mengirim pesan apa pun.'
+                    : !room.assigned_admin_id
+                      ? 'Pelanggan sudah mengirim pesan dan menunggu balasan Agent.'
+                      : room.assigned_admin_id === user?.id
+                        ? 'Percakapan ini sedang Anda tangani.'
+                        : `Ditangani oleh ${room.assigned_admin?.nama || room.assigned_admin?.name || 'Admin'}`
+
+                  return (
+                    <Tooltip key={room.id}>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          onClick={() => void selectRoom(room)}
+                          className={`w-full text-left px-3.5 py-3 flex items-start gap-3 transition-colors hover:bg-muted/50 ${
+                            active ? 'bg-primary/5 border-l-2 border-l-primary' : ''
+                          }`}
+                        >
+                          <div className="relative shrink-0 mt-0.5">
+                            <div
+                              className={`flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold ${getBrandAvatarClass(
+                                room.brand,
+                              )}`}
+                            >
+                              {getInitials(name)}
+                            </div>
+                            {room.status !== 'closed' && (
+                              <span
+                                className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-background ${
+                                  hasStartedChat ? 'bg-emerald-500' : 'bg-slate-400'
+                                }`}
+                              />
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-baseline justify-between gap-2">
+                              <span className="text-xs font-bold truncate">{name}</span>
+                              <span className="text-[10px] text-muted-foreground shrink-0 tabular-nums">
+                                {formatTimestamp(room.last_message_at)}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2 mt-0.5">
+                              <span className="text-xs text-muted-foreground truncate">
+                                {room.last_message_text || 'Mulai obrolan...'}
+                              </span>
+                              {room.unread_count_admin > 0 && (
+                                <Badge className="bg-rose-600 text-white text-[10px] h-4 px-1.5 shrink-0">
+                                  {room.unread_count_admin > 99 ? '99+' : room.unread_count_admin}
+                                </Badge>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                              <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4">
+                                {getBrandShortLabel(room.brand)}
+                              </Badge>
+                              {room.status === 'closed' && (
+                                <span className="text-[10px] text-muted-foreground">• Resolved</span>
+                              )}
+                              {room.assigned_admin_id === user?.id ? (
+                                <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 text-primary border-primary/40">
+                                  Saya
+                                </Badge>
+                              ) : !room.assigned_admin_id ? (
+                                hasStartedChat ? (
+                                  <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 text-amber-600 border-amber-300">
+                                    Unassigned
+                                  </Badge>
+                                ) : (
+                                  <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 text-muted-foreground border-border">
+                                    Belum Chat
+                                  </Badge>
+                                )
+                              ) : (
+                                <span className="text-[10px] text-muted-foreground truncate max-w-[90px]">
+                                  {room.assigned_admin?.nama || room.assigned_admin?.name || 'Admin'}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent side="right" className="max-w-xs">
+                        {tooltipText}
+                      </TooltipContent>
+                    </Tooltip>
+                  )
+                })}
+              </TooltipProvider>
             )}
           </div>
 
