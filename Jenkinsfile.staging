@@ -1,0 +1,38 @@
+pipeline {
+    agent { label 'billing-agent' }
+
+    environment {
+        COMPOSE_PROJECT_NAME = 'billingsystem-staging'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Build & Deploy Staging') {
+            steps {
+                sh '''
+                    docker compose -f docker-compose.staging.yml build --no-cache frontend-staging
+                    docker compose -f docker-compose.staging.yml up -d --build --remove-orphans
+                    docker compose -f docker-compose.staging.yml restart nginx-staging
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            sh 'docker image prune -f'
+        }
+        success {
+            echo 'Staging CI/CD Pipeline berhasil! (port 8010)'
+        }
+        failure {
+            echo 'Staging CI/CD Pipeline gagal!'
+            sh 'docker compose -f docker-compose.staging.yml logs --tail 20 frontend-staging nginx-staging'
+        }
+    }
+}
