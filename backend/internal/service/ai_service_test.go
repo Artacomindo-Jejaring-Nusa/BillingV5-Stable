@@ -33,7 +33,7 @@ func TestAIService_HumanHandoverDetection(t *testing.T) {
 	svc := NewAIService(cfg, nil)
 
 	handoverInputs := []string{
-		"cs", "2", "bicara dengan cs", "hubungkan ke cs", "minta admin", "operator manusia",
+		"cs", "2", "bicara dengan cs", "hubungkan ke cs", "hubungkan ke agent", "Hubungkan ke Agent", "minta admin", "operator manusia",
 		"anjing", "babi", "goblok",
 	}
 	for _, input := range handoverInputs {

@@ -49,6 +49,8 @@ func (s *mlService) IsHumanHandoverRequested(message string) bool {
 		"mau orang", "bukan bot", "jangan bot", "customer support", "customer care", "customer service",
 		"hubungkan saya", "sambungkan saya", "chat cs", "chat admin", "halo cs", "halo admin",
 		"hubungkan dengan cs", "sambungkan dengan cs",
+		"hubungkan ke agent", "hubungkan ke agen", "hubungkan agent", "hubungkan agen",
+		"sambungkan ke agent", "sambungkan ke agen", "bicara dengan agent", "bicara dengan agen",
 		// Deteksi kata kasar & emosi tinggi untuk dialihkan ke CS
 		"anjing", "babi", "bangsat", "goblok", "tolol", "kampret", "kontol", "brengsek",
 		"sialan", "bajingan", "jancuk", "pantek", "bego", "asu", "tai",
