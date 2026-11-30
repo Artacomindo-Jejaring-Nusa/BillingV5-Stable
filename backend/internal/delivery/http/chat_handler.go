@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -306,33 +304,11 @@ func (h *ChatHandler) UploadMedia(c *gin.Context) {
 		return
 	}
 
-	ext := filepath.Ext(file.Filename)
-	if ext == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "File harus memiliki ekstensi yang valid"})
+	fileURL, contentType, size, status, errMsg := saveValidatedUpload(c, file, "chat", "chat_")
+	if status != http.StatusOK {
+		c.JSON(status, gin.H{"error": errMsg})
 		return
 	}
-
-	uniqueFilename := fmt.Sprintf("chat_%d%s", time.Now().UnixNano(), ext)
-	dir := "./uploads/chat"
-	if err := os.MkdirAll(dir, os.ModePerm); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal membuat direktori upload"})
-		return
-	}
-
-	filePath := filepath.Join(dir, uniqueFilename)
-	if err := c.SaveUploadedFile(file, filePath); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menyimpan file: " + err.Error()})
-		return
-	}
-
-	fileInfo, err := os.Stat(filePath)
-	var size int64
-	if err == nil {
-		size = fileInfo.Size()
-	}
-
-	contentType := file.Header.Get("Content-Type")
-	fileURL := fmt.Sprintf("/static/uploads/chat/%s", uniqueFilename)
 
 	c.JSON(http.StatusOK, gin.H{
 		"file_url":     fileURL,

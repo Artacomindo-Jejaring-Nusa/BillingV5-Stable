@@ -242,8 +242,13 @@ func main() {
 	})
 
 	// 5. Setup Middleware (CORS)
+	allowLocalhost := envMode != "production" && envMode != "release" && envMode != "prod"
+	websocket.ConfigureOriginPolicy(allowLocalhost)
+
 	router.Use(cors.New(cors.Config{
-		AllowOriginFunc: func(origin string) bool { return true },
+		AllowOriginFunc: func(origin string) bool {
+			return websocket.IsOriginAllowed(origin, allowLocalhost)
+		},
 		AllowMethods:     []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 		AllowHeaders:     []string{"Origin", "Content-Type", "Accept", "Authorization", "X-API-Key"},
 		ExposeHeaders:    []string{"Content-Length"},
@@ -251,7 +256,12 @@ func main() {
 		MaxAge:           12 * time.Hour,
 	}))
 
-	router.Static("/static/uploads", "./uploads")
+	staticUploads := router.Group("/static/uploads")
+	staticUploads.Use(func(c *gin.Context) {
+		c.Header("X-Content-Type-Options", "nosniff")
+		c.Next()
+	})
+	staticUploads.Static("/", "./uploads")
 	router.StaticFile("/docs/openapi.yaml", "./docs/openapi.yaml")
 	router.GET("/", func(c *gin.Context) {
 		host := c.Request.Host
@@ -282,7 +292,7 @@ func main() {
   </body>
 </html>`)
 	})
-	router.GET("/ws/notifications", httpDelivery.HandleWebSocket)
+	router.GET("/ws/notifications", httpDelivery.HandleWebSocket(cfg))
 
 	// 6. Setup Health Check (with aliases for root, frontend NetworkErrorView /api/health, and api client /api/v1/health)
 	healthHandler := func(c *gin.Context) {

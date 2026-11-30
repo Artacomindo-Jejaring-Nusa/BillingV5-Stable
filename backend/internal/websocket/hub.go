@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"net/url"
+	"strings"
 	"sync"
 	"time"
 
@@ -24,11 +26,52 @@ type Hub struct {
 	mu         sync.RWMutex
 }
 
+var (
+	allowLocalhostOrigins = false
+	allowedExactOrigins   = map[string]bool{
+		"https://jpo.jelantik.com":         true,
+		"https://staging-jpo.jelantik.com": true,
+	}
+)
+
+// ConfigureOriginPolicy sets whether localhost origins are allowed (development only).
+func ConfigureOriginPolicy(allowLocalhost bool) {
+	allowLocalhostOrigins = allowLocalhost
+}
+
+// IsOriginAllowed validates an HTTP Origin header against the explicit allowlist.
+func IsOriginAllowed(origin string, allowLocalhost bool) bool {
+	if origin == "" {
+		return false
+	}
+	normalized := strings.TrimRight(strings.TrimSpace(origin), "/")
+	if allowedExactOrigins[normalized] {
+		return true
+	}
+	if !allowLocalhost {
+		return false
+	}
+	u, err := url.Parse(normalized)
+	if err != nil {
+		return false
+	}
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return false
+	}
+	host := strings.ToLower(u.Hostname())
+	return host == "localhost" || host == "127.0.0.1"
+}
+
 var Upgrader = websocket.Upgrader{
 	ReadBufferSize:  1024,
 	WriteBufferSize: 1024,
 	CheckOrigin: func(r *http.Request) bool {
-		return true // Allow connections from any origin (e.g. Vue dev server)
+		origin := r.Header.Get("Origin")
+		// Native mobile apps / non-browser clients do not send an Origin header.
+		if origin == "" {
+			return true
+		}
+		return IsOriginAllowed(origin, allowLocalhostOrigins)
 	},
 }
 

@@ -1,11 +1,12 @@
 package http
 
 import (
+	"fmt"
 	"net/http"
 	"strconv"
-	"fmt"
 
 	"billing-backend/internal/domain"
+	"billing-backend/internal/middleware"
 	"billing-backend/internal/scheduler"
 
 	"github.com/gin-gonic/gin"
@@ -26,21 +27,21 @@ func NewSystemHandler(r *gin.RouterGroup, su domain.SystemUsecase, sm *scheduler
 	systemGroup.Use(authMiddleware)
 	{
 		systemGroup.GET("/settings/:key", handler.GetSetting)
-		systemGroup.POST("/settings", handler.SetSetting)
-		
+		systemGroup.POST("/settings", middleware.PermissionMiddleware("manage_settings"), handler.SetSetting)
+
 		// Scheduler
-		systemGroup.GET("/scheduler/status", handler.GetSchedulerStatus)
-		systemGroup.POST("/scheduler/toggle", handler.ToggleScheduler)
-		systemGroup.GET("/scheduler/jobs", handler.GetSchedulerJobs)
-		systemGroup.POST("/scheduler/jobs/:job_key", handler.UpdateSchedulerJob)
-		systemGroup.POST("/scheduler/jobs/:job_key/run", handler.RunSchedulerJob)
-		
+		systemGroup.GET("/scheduler/status", middleware.PermissionMiddleware("manage_settings"), handler.GetSchedulerStatus)
+		systemGroup.POST("/scheduler/toggle", middleware.PermissionMiddleware("manage_settings"), handler.ToggleScheduler)
+		systemGroup.GET("/scheduler/jobs", middleware.PermissionMiddleware("manage_settings"), handler.GetSchedulerJobs)
+		systemGroup.POST("/scheduler/jobs/:job_key", middleware.PermissionMiddleware("manage_settings"), handler.UpdateSchedulerJob)
+		systemGroup.POST("/scheduler/jobs/:job_key/run", middleware.PermissionMiddleware("manage_settings"), handler.RunSchedulerJob)
+
 		// Syarat & Ketentuan (SK)
 		systemGroup.GET("/sk", handler.GetSKAll)
 		systemGroup.GET("/sk/:id", handler.GetSKByID)
-		systemGroup.POST("/sk", handler.CreateSK)
-		systemGroup.PUT("/sk/:id", handler.UpdateSK)
-		systemGroup.DELETE("/sk/:id", handler.DeleteSK)
+		systemGroup.POST("/sk", middleware.PermissionMiddleware("manage_sk"), handler.CreateSK)
+		systemGroup.PUT("/sk/:id", middleware.PermissionMiddleware("manage_sk"), handler.UpdateSK)
+		systemGroup.DELETE("/sk/:id", middleware.PermissionMiddleware("manage_sk"), handler.DeleteSK)
 
 		// Activity & System Logs
 		systemGroup.GET("/activity-logs", handler.GetActivityLogs)
@@ -58,11 +59,11 @@ func NewSystemHandler(r *gin.RouterGroup, su domain.SystemUsecase, sm *scheduler
 		compatGroup.GET("/sk", handler.GetSKAll)
 		compatGroup.GET("/sk/", handler.GetSKAll)
 		compatGroup.GET("/sk/:id", handler.GetSKByID)
-		compatGroup.POST("/sk", handler.CreateSK)
-		compatGroup.POST("/sk/", handler.CreateSK)
-		compatGroup.PUT("/sk/:id", handler.UpdateSK)
-		compatGroup.PATCH("/sk/:id", handler.UpdateSK)
-		compatGroup.DELETE("/sk/:id", handler.DeleteSK)
+		compatGroup.POST("/sk", middleware.PermissionMiddleware("manage_sk"), handler.CreateSK)
+		compatGroup.POST("/sk/", middleware.PermissionMiddleware("manage_sk"), handler.CreateSK)
+		compatGroup.PUT("/sk/:id", middleware.PermissionMiddleware("manage_sk"), handler.UpdateSK)
+		compatGroup.PATCH("/sk/:id", middleware.PermissionMiddleware("manage_sk"), handler.UpdateSK)
+		compatGroup.DELETE("/sk/:id", middleware.PermissionMiddleware("manage_sk"), handler.DeleteSK)
 	}
 }
 
@@ -177,7 +178,7 @@ func (h *SystemHandler) GetActivityLogs(c *gin.Context) {
 	// Parse skip & limit (compat with skip/limit pagination)
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
 	offset, _ := strconv.Atoi(c.DefaultQuery("skip", "0"))
-	
+
 	// If page/page_size are supplied instead
 	if pageStr := c.Query("page"); pageStr != "" {
 		page, _ := strconv.Atoi(pageStr)
@@ -225,9 +226,9 @@ func (h *SystemHandler) GetActivityLogs(c *gin.Context) {
 		"items": logs,
 		"total": total,
 		"meta": gin.H{
-			"total":     total,
-			"offset":    offset,
-			"limit":     limit,
+			"total":  total,
+			"offset": offset,
+			"limit":  limit,
 		},
 	})
 }
@@ -235,7 +236,7 @@ func (h *SystemHandler) GetActivityLogs(c *gin.Context) {
 func (h *SystemHandler) GetSystemLogs(c *gin.Context) {
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "15"))
 	offset, _ := strconv.Atoi(c.DefaultQuery("skip", "0"))
-	
+
 	if pageStr := c.Query("page"); pageStr != "" {
 		page, _ := strconv.Atoi(pageStr)
 		if page < 1 {
