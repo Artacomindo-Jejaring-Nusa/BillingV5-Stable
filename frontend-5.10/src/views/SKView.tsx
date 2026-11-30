@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import DOMPurify from 'dompurify'
 import {
   Archive,
   BookOpen,
@@ -325,7 +326,7 @@ export function SKView() {
                     <div className="px-5 pb-5 pt-2 border-t bg-muted/20 space-y-4">
                       <div
                         className="prose prose-sm max-w-none dark:prose-invert text-sm leading-relaxed"
-                        dangerouslySetInnerHTML={{ __html: formatContent(item.konten) }}
+                        dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(formatContent(item.konten)) }}
                       />
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t text-xs text-muted-foreground">
                         <span className="flex items-center gap-1.5">
