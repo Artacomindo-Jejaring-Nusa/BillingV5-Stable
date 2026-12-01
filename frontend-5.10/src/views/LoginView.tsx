@@ -13,7 +13,6 @@ import {
   Mail,
   Receipt,
   ShieldCheck,
-  Users,
 } from 'lucide-react'
 import apiClient from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
@@ -21,6 +20,7 @@ import { getDefaultHomeRoute } from '@/router/guards'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import loginIllustration from '@/assets/login-illustration.png'
 
 interface ErrorResponse {
   detail?: string
@@ -116,263 +116,220 @@ export function LoginView() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-white text-slate-900">
-      {/* Mobile Brand Header (< 640px) */}
-      <div className="sm:hidden bg-[#0f2a8f] text-white px-6 py-6 space-y-3">
-        <div className="flex items-center justify-between">
-          <img src="/icon_light.ico" alt="Jelantik Logo" className="h-10 w-10 object-contain" />
-          <span className="rounded border border-white/25 bg-white/10 px-2.5 py-0.5 text-xs font-semibold">
-            AJNUSA V5.10
-          </span>
-        </div>
-        <div>
-          <h2 className="text-xl font-bold tracking-tight">WELCOME!</h2>
-          <p className="text-xs text-blue-100">Portal FTTH & Billing Ajnusa V5.10</p>
-        </div>
-      </div>
+    <div className="min-h-screen flex flex-col lg:flex-row bg-white text-[#0F172A]">
+      {/* Left Panel: Login Form */}
+      <div className="w-full lg:w-1/2 min-h-screen flex flex-col justify-between px-6 py-8 sm:px-12 bg-white">
+        <div className="flex-1 flex items-center justify-center">
+          <div className="w-full max-w-[400px] space-y-8">
+            {/* Brand */}
+            <div className="flex items-center justify-center">
+              <img
+                src="/icon_dark.ico"
+                alt="Jelantik Logo"
+                className="h-24 w-auto object-contain"
+                onError={(e) => {
+                  ;(e.currentTarget as HTMLImageElement).src = '/Jelantik 1.svg'
+                }}
+              />
+            </div>
 
-      {/* Left Panel: Sign-in Form */}
-      <div className="flex-1 flex flex-col justify-between px-6 py-8 sm:px-12 lg:px-16">
-        <div className="flex-1 flex flex-col justify-center max-w-sm w-full mx-auto">
-          {/* Centered Jelantik Logo */}
-          <div className="flex justify-center mb-6">
-            <img
-              src="/icon_dark.ico"
-              alt="Jelantik Logo"
-              className="h-16 w-16 object-contain"
-              onError={(e) => {
-                ;(e.currentTarget as HTMLImageElement).src = '/Jelantik 1.svg'
-              }}
-            />
-          </div>
-
-          {!showForgotPassword ? (
-            <form onSubmit={handleLogin} className="space-y-5" noValidate>
-              <div className="text-center space-y-1">
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-                  Selamat Datang Kembali
-                </h1>
-                <p className="text-sm text-slate-500">
-                  Silakan login untuk mengakses portal Anda
-                </p>
-              </div>
-
-              {successMessage && (
-                <div
-                  role="status"
-                  className="flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-50 p-3 text-sm text-emerald-700"
-                >
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <span>{successMessage}</span>
+            {!showForgotPassword ? (
+              <div className="space-y-6">
+                <div className="space-y-2">
+                  <h1 className="text-[28px] font-bold leading-9 text-[#0F172A]">
+                    Selamat Datang Kembali
+                  </h1>
+                  <p className="text-sm text-[#64748B]">
+                    Silakan login untuk mengakses portal Anda
+                  </p>
                 </div>
-              )}
 
-              <div className="space-y-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="login-email" className="text-slate-700 font-medium">
-                    Alamat Email
-                  </Label>
-                  <div className="relative">
-                    <Mail className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <Input
-                      id="login-email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Masukkan alamat email Anda"
-                      disabled={loading}
-                      autoComplete="email"
-                      className="pl-9 h-11 bg-white border-slate-200 text-slate-900 placeholder:text-slate-400"
-                    />
+                {error && (
+                  <div className="flex items-center gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    <span>{error}</span>
                   </div>
-                </div>
+                )}
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="login-password" className="text-slate-700 font-medium">
-                    Kata Sandi
-                  </Label>
-                  <div className="relative">
-                    <Lock className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <Input
-                      id="login-password"
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Masukkan kata sandi Anda"
-                      disabled={loading}
-                      autoComplete="current-password"
-                      className="pl-9 pr-10 h-11 bg-white border-slate-200 text-slate-900 placeholder:text-slate-400"
-                    />
+                {successMessage && (
+                  <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-700">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                    <span>{successMessage}</span>
+                  </div>
+                )}
+
+                <form onSubmit={handleLogin} className="space-y-5">
+                  <div className="space-y-2">
+                    <Label htmlFor="email" className="text-sm font-medium text-[#0F172A]">
+                      Alamat Email
+                    </Label>
+                    <div className="relative">
+                      <Mail className="h-5 w-5 text-[#64748B] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Input
+                        id="email"
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="Masukkan alamat email Anda"
+                        autoComplete="email"
+                        className="h-12 pl-12 pr-4 rounded-xl border-[#E2E8F0] bg-white text-sm text-[#0F172A] placeholder:text-[#64748B] focus-visible:ring-[#1E4FD8]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="password" className="text-sm font-medium text-[#0F172A]">
+                      Kata Sandi
+                    </Label>
+                    <div className="relative">
+                      <Lock className="h-5 w-5 text-[#64748B] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Input
+                        id="password"
+                        type={showPassword ? 'text' : 'password'}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Masukkan kata sandi Anda"
+                        autoComplete="current-password"
+                        className="h-12 pl-12 pr-12 rounded-xl border-[#E2E8F0] bg-white text-sm text-[#0F172A] placeholder:text-[#64748B] focus-visible:ring-[#1E4FD8]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A]"
+                        aria-label="Toggle password"
+                      >
+                        {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-1">
+                    <label className="flex items-center gap-2 text-sm text-[#0F172A] cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={rememberMe}
+                        onChange={(e) => setRememberMe(e.target.checked)}
+                        className="h-[18px] w-[18px] rounded-[5px] border border-[#E2E8F0] accent-[#0F2A8F]"
+                      />
+                      <span>Ingat Saya</span>
+                    </label>
                     <button
                       type="button"
-                      onClick={() => setShowPassword((v) => !v)}
-                      aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700"
+                      onClick={() => {
+                        setError('')
+                        setSuccessMessage('')
+                        setShowForgotPassword(true)
+                      }}
+                      className="text-sm font-semibold text-[#1E4FD8] hover:underline"
                     >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      Lupa kata sandi?
                     </button>
                   </div>
-                </div>
-              </div>
 
-              {error && (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2.5 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
-                >
-                  <AlertCircle className="h-4 w-4 mt-0.5 shrink-0 text-red-600" />
-                  <div>
-                    <div className="font-medium">{error}</div>
-                    <div className="text-xs text-red-600/90">Periksa kembali data Anda dan coba lagi.</div>
-                  </div>
-                </div>
-              )}
-
-              <div className="flex items-center justify-between text-sm">
-                <label className="inline-flex items-center gap-2 cursor-pointer select-none text-slate-600">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
+                  <Button
+                    type="submit"
                     disabled={loading}
-                    className="h-4 w-4 rounded border-slate-300 text-[#1d4ed8]"
-                  />
-                  <span>Ingat Saya</span>
-                </label>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setError('')
-                    setSuccessMessage('')
-                    setShowForgotPassword(true)
-                  }}
-                  className="text-[#1d4ed8] hover:underline font-medium"
-                >
-                  Lupa kata sandi?
-                </button>
+                    className="w-full h-12 rounded-xl text-sm font-bold tracking-[0.8px] text-white border border-[#0F2A8F] shadow-[0_4px_12px_rgba(15,42,143,0.16)] bg-gradient-to-r from-[#0F2A8F] to-[#1E4FD8] hover:opacity-95"
+                  >
+                    {loading ? 'MEMPROSES...' : 'MASUK'}
+                  </Button>
+                </form>
+
+                <div className="flex items-center justify-center gap-2 text-xs text-[#64748B]">
+                  <ShieldCheck className="h-4 w-4" />
+                  <span>Akses aman ke portal Anda</span>
+                </div>
               </div>
+            ) : (
+              <div className="space-y-6">
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError('')
+                      setShowForgotPassword(false)
+                    }}
+                    className="inline-flex items-center gap-1 text-sm font-medium text-[#1E4FD8] hover:underline"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    Kembali ke Login
+                  </button>
+                  <h1 className="text-[24px] font-bold text-[#0F172A]">Atur Ulang Kata Sandi</h1>
+                  <p className="text-sm text-[#64748B]">
+                    Masukkan email, token reset, dan kata sandi baru Anda.
+                  </p>
+                </div>
 
-              <Button
-                type="submit"
-                disabled={loading}
-                className="w-full h-11 bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-semibold tracking-wide"
-              >
-                {loading ? 'MEMPROSES...' : 'MASUK'}
-              </Button>
-
-              <div className="flex items-center justify-center gap-2 text-xs text-slate-500 pt-1">
-                <ShieldCheck className="h-4 w-4 text-slate-400" />
-                <span>Akses aman ke portal Anda</span>
-              </div>
-            </form>
-          ) : (
-            <form onSubmit={handleResetPassword} className="space-y-5" noValidate>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowForgotPassword(false)
-                  setError('')
-                }}
-                className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800"
-              >
-                <ChevronLeft className="h-4 w-4" />
-                <span>Kembali ke login</span>
-              </button>
-
-              <div className="space-y-1">
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-                  Atur Ulang Kata Sandi
-                </h1>
-                <p className="text-sm text-slate-500">
-                  Masukkan email, token reset, dan kata sandi baru Anda
-                </p>
-              </div>
-
-              <div className="space-y-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="reset-email" className="text-slate-700 font-medium">
-                    Alamat Email
-                  </Label>
-                  <div className="relative">
-                    <Mail className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <Input
-                      id="reset-email"
-                      type="email"
-                      value={resetEmail}
-                      onChange={(e) => setResetEmail(e.target.value)}
-                      placeholder="Masukkan alamat email Anda"
-                      disabled={loading}
-                      className="pl-9 h-11 bg-white border-slate-200 text-slate-900"
-                    />
+                {error && (
+                  <div className="flex items-center gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    <span>{error}</span>
                   </div>
-                </div>
+                )}
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="reset-password" className="text-slate-700 font-medium">
-                    Kata Sandi Baru
-                  </Label>
-                  <div className="relative">
-                    <Lock className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <Input
-                      id="reset-password"
-                      type="password"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="Masukkan kata sandi baru"
-                      disabled={loading}
-                      className="pl-9 h-11 bg-white border-slate-200 text-slate-900"
-                    />
+                <form onSubmit={handleResetPassword} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="reset-email">Alamat Email</Label>
+                    <div className="relative">
+                      <Mail className="h-5 w-5 text-[#64748B] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Input
+                        id="reset-email"
+                        type="email"
+                        value={resetEmail}
+                        onChange={(e) => setResetEmail(e.target.value)}
+                        placeholder="Masukkan alamat email Anda"
+                        className="h-12 pl-12 pr-4 rounded-xl border-[#E2E8F0]"
+                      />
+                    </div>
                   </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="reset-token" className="text-slate-700 font-medium">
-                    Token Reset
-                  </Label>
-                  <div className="relative">
-                    <KeyRound className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <Input
-                      id="reset-token"
-                      type="text"
-                      value={resetToken}
-                      onChange={(e) => setResetToken(e.target.value)}
-                      placeholder="Masukkan token reset"
-                      disabled={loading}
-                      className="pl-9 h-11 bg-white border-slate-200 text-slate-900"
-                    />
+                  <div className="space-y-2">
+                    <Label htmlFor="reset-token">Token Reset</Label>
+                    <div className="relative">
+                      <KeyRound className="h-5 w-5 text-[#64748B] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Input
+                        id="reset-token"
+                        value={resetToken}
+                        onChange={(e) => setResetToken(e.target.value)}
+                        placeholder="Masukkan token reset"
+                        className="h-12 pl-12 pr-4 rounded-xl border-[#E2E8F0]"
+                      />
+                    </div>
                   </div>
-                </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="new-password">Kata Sandi Baru</Label>
+                    <div className="relative">
+                      <Lock className="h-5 w-5 text-[#64748B] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Input
+                        id="new-password"
+                        type="password"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="Masukkan kata sandi baru"
+                        className="h-12 pl-12 pr-4 rounded-xl border-[#E2E8F0]"
+                      />
+                    </div>
+                  </div>
+                  <Button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full h-12 rounded-xl text-sm font-bold tracking-[0.8px] text-white bg-gradient-to-r from-[#0F2A8F] to-[#1E4FD8]"
+                  >
+                    {loading ? 'MEMPROSES...' : 'ATUR ULANG KATA SANDI'}
+                  </Button>
+                </form>
               </div>
-
-              {error && (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
-                >
-                  <AlertCircle className="h-4 w-4 mt-0.5 shrink-0 text-red-600" />
-                  <span>{error}</span>
-                </div>
-              )}
-
-              <Button
-                type="submit"
-                disabled={loading}
-                className="w-full h-11 bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-semibold"
-              >
-                {loading ? 'MEMPROSES...' : 'ATUR ULANG KATA SANDI'}
-              </Button>
-            </form>
-          )}
+            )}
+          </div>
         </div>
 
-        {/* Legal Footer */}
-        <footer className="pt-6 text-center text-xs text-slate-500">
-          <div className="flex items-center justify-center gap-2.5 flex-wrap">
+        {/* Footer */}
+        <footer className="pt-8 text-center space-y-2 text-xs text-[#64748B]">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             <a
               href="https://www.ajnusa.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-slate-800 hover:underline"
+              className="hover:text-[#0F2A8F] transition-colors"
             >
               www.ajnusa.com
             </a>
@@ -381,101 +338,70 @@ export function LoginView() {
               href="https://www.jelantik.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-slate-800 hover:underline"
+              className="hover:text-[#0F2A8F] transition-colors"
             >
               www.jelantik.com
             </a>
             <span>|</span>
-            <Link to="/privacy-policy" className="hover:text-slate-800 hover:underline">
+            <Link to="/privacy-policy" className="hover:text-[#0F2A8F] transition-colors">
               Kebijakan Privasi
             </Link>
           </div>
+          <p>© PT. Artacomindo Jejaring Nusa</p>
         </footer>
       </div>
 
-      {/* Right Panel: Brand & FTTH Network Illustration */}
-      <div className="hidden lg:flex lg:w-[50%] flex-col justify-between bg-gradient-to-br from-[#0f2a8f] via-[#0b237a] to-[#081754] text-white p-12">
-        {/* Masthead */}
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold tracking-widest text-blue-200/90 uppercase">
-            AJNUSA / CONNECTED SERVICES
-          </span>
-          <span className="rounded border border-white/25 bg-white/10 px-2.5 py-0.5 text-xs font-semibold">
-            V5.10
-          </span>
+      {/* Right Panel: Brand Hero & Illustration */}
+      <div
+        className="hidden lg:flex lg:w-1/2 min-h-screen relative overflow-hidden flex-col items-center justify-center px-16"
+        style={{
+          background: 'linear-gradient(120deg, #0B1F6B 0%, #0F2A8F 65%, #1E4FD8 100%)',
+        }}
+      >
+        {/* Background Glows & Rings */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden">
+          <div className="w-[480px] h-[480px] rounded-full bg-[#1E5BFF] opacity-35 blur-[56px] absolute left-[16%] top-[34%]" />
+          <div className="w-[360px] h-[360px] rounded-full bg-[#2BB5F0] opacity-20 blur-[50px] absolute left-[39%] top-[24%]" />
+          <div className="w-[668px] h-[668px] rounded-full border border-white/10 absolute left-1/2 top-[58%] -translate-x-1/2 -translate-y-1/2" />
+          <div className="w-[544px] h-[544px] rounded-full border border-[#2BB5F0]/15 absolute left-1/2 top-[58%] -translate-x-1/2 -translate-y-1/2" />
+          <span className="w-2 h-2 rounded-full bg-[#2BB5F0]/90 absolute left-[10%] top-[61%]" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B3D] absolute right-[16%] top-[38%]" />
+          <span className="w-1 h-1 rounded-full bg-white/55 absolute right-[24%] bottom-[6%]" />
         </div>
 
-        {/* Welcome + Capabilities + FTTH Illustration */}
-        <div className="space-y-8 my-auto py-8">
-          <div className="space-y-2">
-            <h2 className="text-4xl font-bold tracking-tight">WELCOME!</h2>
-            <p className="text-base text-blue-100/90">Portal FTTH & Billing Ajnusa V5.10</p>
+        {/* Center Content */}
+        <div className="relative z-10 flex flex-col items-center gap-10 max-w-lg w-full">
+          <div className="text-center space-y-3">
+            <h2 className="text-4xl font-semibold text-white leading-tight">
+              Semua layanan, satu portal.
+            </h2>
+            <p className="text-base font-medium text-white/80">
+              Portal FTTH &amp; Billing Ajnusa V5.0
+            </p>
           </div>
 
-          <div className="flex flex-wrap gap-2.5">
-            <div className="inline-flex items-center gap-2 rounded-md border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium">
-              <Activity className="h-3.5 w-3.5 text-[#2bb5f0]" />
-              <span>Monitoring Jaringan</span>
-            </div>
-            <div className="inline-flex items-center gap-2 rounded-md border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium">
-              <Receipt className="h-3.5 w-3.5 text-[#2bb5f0]" />
-              <span>Billing & Tagihan</span>
-            </div>
-            <div className="inline-flex items-center gap-2 rounded-md border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium">
-              <Users className="h-3.5 w-3.5 text-[#2bb5f0]" />
-              <span>Manajemen Pelanggan</span>
-            </div>
-          </div>
-
-          {/* FTTH Network Illustration */}
-          <div className="pt-2" aria-hidden="true">
-            <svg viewBox="0 0 520 260" fill="none" className="w-full max-w-md mx-auto">
-              <path d="M260 112 L120 185" stroke="rgba(232, 245, 255, 0.45)" strokeWidth="2" strokeDasharray="5 5" />
-              <path d="M260 112 L400 185" stroke="rgba(232, 245, 255, 0.45)" strokeWidth="2" strokeDasharray="5 5" />
-              <path d="M260 112 L260 212" stroke="rgba(232, 245, 255, 0.45)" strokeWidth="2" strokeDasharray="5 5" />
-              <circle cx="190" cy="148" r="4" fill="#ff6b3d" />
-              <circle cx="330" cy="148" r="4" fill="#ff6b3d" />
-              <circle cx="260" cy="166" r="4" fill="#ff6b3d" />
-
-              <g transform="translate(204, 24)">
-                <path d="M36 16 Q56 0 76 16" stroke="#2bb5f0" strokeWidth="2.5" strokeLinecap="round" />
-                <path d="M44 24 Q56 14 68 24" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" />
-                <rect x="4" y="32" width="104" height="64" rx="10" fill="#ffffff" />
-                <rect x="14" y="44" width="84" height="12" rx="4" fill="#e8f5ff" />
-                <rect x="14" y="64" width="52" height="10" rx="4" fill="#e8f5ff" />
-                <circle cx="88" cy="69" r="4" fill="#ff6b3d" />
-                <rect x="18" y="82" width="12" height="6" rx="2" fill="#0b1f6b" />
-                <rect x="36" y="82" width="12" height="6" rx="2" fill="#0b1f6b" />
-              </g>
-
-              <g transform="translate(83, 168)">
-                <path d="M37 4 L4 26 L10 26 L10 66 L64 66 L64 26 L70 26 Z" fill="#e8f5ff" />
-                <path d="M37 0 L0 25 L74 25 Z" fill="#ffffff" />
-                <rect x="28" y="40" width="18" height="26" rx="2" fill="#0f2a8f" />
-                <circle cx="37" cy="31" r="5" fill="#2bb5f0" />
-              </g>
-
-              <g transform="translate(231, 196)">
-                <path d="M29 4 L4 20 L8 20 L8 52 L50 52 L50 20 L54 20 Z" fill="#e8f5ff" />
-                <path d="M29 0 L0 19 L58 19 Z" fill="#ffffff" />
-                <rect x="22" y="32" width="14" height="20" rx="2" fill="#0f2a8f" />
-                <circle cx="29" cy="24" r="4" fill="#2bb5f0" />
-              </g>
-
-              <g transform="translate(363, 168)">
-                <path d="M37 4 L4 26 L10 26 L10 66 L64 66 L64 26 L70 26 Z" fill="#e8f5ff" />
-                <path d="M37 0 L0 25 L74 25 Z" fill="#ffffff" />
-                <rect x="28" y="40" width="18" height="26" rx="2" fill="#0f2a8f" />
-                <circle cx="37" cy="31" r="5" fill="#2bb5f0" />
-              </g>
-            </svg>
+          <div className="relative w-full flex items-center justify-center">
+            <img
+              src={loginIllustration}
+              alt="Ilustrasi Portal FTTH & Billing"
+              className="w-full max-w-[460px] h-auto object-contain drop-shadow-2xl"
+            />
           </div>
         </div>
 
-        {/* Brand Signature */}
-        <div className="space-y-0.5">
-          <p className="text-base font-semibold">Koneksi yang menyatukan.</p>
-          <p className="text-xs text-blue-200/80">PT. Artacomindo Jejaring Nusa</p>
+        {/* Floating Glassmorphic Badges */}
+        <div className="absolute left-12 top-[27%] z-20 flex items-center gap-2.5 px-4 h-16 rounded-[18px] bg-[#0B1F6B]/75 backdrop-blur-md border border-white/15 shadow-[0_10px_24px_-4px_rgba(3,6,28,0.2)]">
+          <div className="w-8 h-8 rounded-[10px] bg-[#2BB5F0]/15 flex items-center justify-center">
+            <Activity className="h-4 w-4 text-[#2BB5F0]" />
+          </div>
+          <span className="text-[13px] font-medium text-white">Monitoring jaringan</span>
+        </div>
+
+        <div className="absolute right-12 bottom-[10%] z-20 flex items-center gap-2.5 px-4 h-16 rounded-[18px] bg-[#0B1F6B]/75 backdrop-blur-md border border-white/15 shadow-[0_10px_24px_-4px_rgba(3,6,28,0.2)]">
+          <div className="w-8 h-8 rounded-[10px] bg-[#FF6B3D]/15 flex items-center justify-center">
+            <Receipt className="h-4 w-4 text-[#FF6B3D]" />
+          </div>
+          <span className="text-[13px] font-medium text-white">Billing terintegrasi</span>
         </div>
       </div>
     </div>
