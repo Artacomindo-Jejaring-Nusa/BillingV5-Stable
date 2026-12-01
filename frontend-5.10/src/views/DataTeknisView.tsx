@@ -826,9 +826,23 @@ export function DataTeknisView() {
                             {dt.password_pppoe || '-'}
                           </TableCell>
                           <TableCell className="px-4 py-3.5">
-                            <Badge variant="secondary" className="font-mono text-xs">
-                              {dt.ip_pelanggan || '-'}
-                            </Badge>
+                            {dt.ip_pelanggan ? (
+                              <a
+                                href={`http://${dt.ip_pelanggan}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={`Buka login ONU/ONT (${dt.ip_pelanggan})`}
+                                className="inline-block"
+                              >
+                                <Badge variant="secondary" className="font-mono text-xs hover:bg-primary/15 hover:text-primary cursor-pointer transition-colors">
+                                  {dt.ip_pelanggan}
+                                </Badge>
+                              </a>
+                            ) : (
+                              <Badge variant="secondary" className="font-mono text-xs">
+                                -
+                              </Badge>
+                            )}
                           </TableCell>
                           <TableCell className="px-4 py-3.5 text-xs whitespace-nowrap">
                             {dt.olt || dt.olt_custom || '-'}
