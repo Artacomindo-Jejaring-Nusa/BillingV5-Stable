@@ -315,6 +315,17 @@ export function CustomerChatView() {
     activeRoomRef.current = activeRoom
   }, [activeRoom])
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      if (!activeRoomRef.current) return
+      if (document.querySelector('[role="dialog"]')) return
+      setActiveRoom(null)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
+
   const showToast = useCallback((text: string, type: 'success' | 'error' | 'info' = 'success') => {
     setToast({ text, type })
     window.setTimeout(() => setToast(null), 3200)
