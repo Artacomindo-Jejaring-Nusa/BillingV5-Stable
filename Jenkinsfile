@@ -5,6 +5,7 @@ pipeline {
         COMPOSE_PROJECT_NAME = 'billingsystem-cicd'
         SKIP_DATA_IMPORT = 'true'
         PERSISTENT_ENV = "${HOME}/.billing-env/backend.env"
+        PERSISTENT_FIREBASE = "${HOME}/.billing-env/firebase-service-account.json"
     }
 
     stages {
@@ -41,6 +42,18 @@ pipeline {
                         mkdir -p "$(dirname "$PERSISTENT_ENV")"
                         cp backend/.env "$PERSISTENT_ENV"
                         echo "New .env created and saved to $PERSISTENT_ENV"
+                    fi
+
+                    if [ -f "$PERSISTENT_FIREBASE" ]; then
+                        mkdir -p backend/config
+                        cp "$PERSISTENT_FIREBASE" backend/config/firebase-service-account.json
+                        echo "Using existing firebase-service-account.json from $PERSISTENT_FIREBASE"
+                    elif [ -f "backend/config/firebase-service-account.json" ]; then
+                        mkdir -p "$(dirname "$PERSISTENT_FIREBASE")"
+                        cp backend/config/firebase-service-account.json "$PERSISTENT_FIREBASE"
+                        echo "Saved firebase-service-account.json to $PERSISTENT_FIREBASE"
+                    else
+                        echo "WARNING: firebase-service-account.json not found! FCM push will be disabled."
                     fi
                 '''
             }
