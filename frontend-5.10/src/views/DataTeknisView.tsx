@@ -1152,7 +1152,7 @@ export function DataTeknisView() {
                       onChange={(e) => setForm({ ...form, id_pelanggan: e.target.value })}
                       placeholder="contoh: user123"
                     />
-                    <p className="text-[11px] text-muted-foreground">Tidak boleh mengandung spasi.</p>
+                    <p className="text-[11px] text-muted-foreground">Default: support123.!! (tidak boleh mengandung spasi).</p>
                   </div>
 
                   <div className="space-y-1.5">
@@ -1177,7 +1177,7 @@ export function DataTeknisView() {
                         {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
                     </div>
-                    <p className="text-[11px] text-muted-foreground">Tidak boleh mengandung spasi.</p>
+                    <p className="text-[11px] text-muted-foreground">Default: support123.!! (tidak boleh mengandung spasi).</p>
                   </div>
 
                   <div className="space-y-1.5">
@@ -1224,7 +1224,7 @@ export function DataTeknisView() {
                       value={form.profile_pppoe || ''}
                       onValueChange={(v) => setForm({ ...form, profile_pppoe: v })}
                     >
-                      <SelectTrigger id="profile_pppoe">
+                      <SelectTrigger id="profile_pppoe" className="w-full">
                         <SelectValue placeholder="Pilih Profile PPPoE" />
                       </SelectTrigger>
                       <SelectContent>
