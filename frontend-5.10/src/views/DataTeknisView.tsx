@@ -195,6 +195,8 @@ export function DataTeknisView() {
   const [speedtestFile, setSpeedtestFile] = useState<File | null>(null)
   const [formError, setFormError] = useState('')
   const [ipCheckMsg, setIpCheckMsg] = useState('')
+  const [availableIps, setAvailableIps] = useState<string[]>([])
+  const [profileSearch, setProfileSearch] = useState('')
 
   const [deleteTarget, setDeleteTarget] = useState<DataTeknisItem | null>(null)
   const [importOpen, setImportOpen] = useState(false)
@@ -298,21 +300,34 @@ export function DataTeknisView() {
     setShowPassword(false)
     setFormError('')
     setIpCheckMsg('')
+    setAvailableIps([])
+    setProfileSearch('')
     setFormOpen(true)
+    if (item.mikrotik_server_id) {
+      void fetchServerIpInfo(item.mikrotik_server_id, false)
+    }
+  }
+
+  const fetchServerIpInfo = async (serverId: number, autoFillNextIp: boolean) => {
+    try {
+      const res = await apiClient.get(`/data_teknis/last-ip/${serverId}`)
+      const ips = Array.isArray(res.data?.available_ips) ? (res.data.available_ips as string[]) : []
+      setAvailableIps(ips)
+      if (autoFillNextIp && res.data?.next_ip) {
+        setForm((prev) => ({ ...prev, ip_pelanggan: res.data.next_ip }))
+      }
+    } catch {
+      setAvailableIps([])
+    }
   }
 
   const handleServerChange = async (serverIdStr: string) => {
     const serverId = Number(serverIdStr)
     setForm((prev) => ({ ...prev, mikrotik_server_id: serverId }))
-    if (!editingId && serverId) {
-      try {
-        const res = await apiClient.get(`/data_teknis/last-ip/${serverId}`)
-        if (res.data?.next_ip) {
-          setForm((prev) => ({ ...prev, ip_pelanggan: res.data.next_ip }))
-        }
-      } catch {
-        // ignore
-      }
+    if (serverId) {
+      await fetchServerIpInfo(serverId, !editingId)
+    } else {
+      setAvailableIps([])
     }
   }
 
@@ -1181,18 +1196,61 @@ export function DataTeknisView() {
                       </Button>
                     </div>
                     {ipCheckMsg && <p className="text-[11px] text-muted-foreground">{ipCheckMsg}</p>}
+                    {availableIps.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1 pt-1">
+                        <span className="text-[11px] text-muted-foreground">IP tersedia:</span>
+                        {availableIps.slice(0, 8).map((ip) => (
+                          <button
+                            key={ip}
+                            type="button"
+                            onClick={() => {
+                              setForm((prev) => ({ ...prev, ip_pelanggan: ip }))
+                              setIpCheckMsg('IP tersedia')
+                            }}
+                            className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-mono text-[11px] text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                          >
+                            {ip}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   <div className="space-y-1.5">
                     <Label htmlFor="profile_pppoe">
                       Profile PPPoE <span className="text-destructive">*</span>
                     </Label>
-                    <Input
-                      id="profile_pppoe"
+                    <Select
                       value={form.profile_pppoe || ''}
-                      onChange={(e) => setForm({ ...form, profile_pppoe: e.target.value })}
-                      placeholder="contoh: 10Mbps-j"
-                    />
+                      onValueChange={(v) => setForm({ ...form, profile_pppoe: v })}
+                    >
+                      <SelectTrigger id="profile_pppoe">
+                        <SelectValue placeholder="Pilih Profile PPPoE" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <div className="p-1.5 sticky top-0 bg-popover z-10">
+                          <Input
+                            placeholder="Cari profile..."
+                            value={profileSearch}
+                            onChange={(e) => setProfileSearch(e.target.value)}
+                            onKeyDown={(e) => e.stopPropagation()}
+                            className="h-8 text-xs"
+                          />
+                        </div>
+                        {Array.from(
+                          new Set([
+                            ...(form.profile_pppoe ? [form.profile_pppoe] : []),
+                            ...profileOptions,
+                          ])
+                        )
+                          .filter((p) => p.toLowerCase().includes(profileSearch.toLowerCase()))
+                          .map((prof) => (
+                            <SelectItem key={prof} value={prof}>
+                              {prof}
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   <div className="space-y-1.5">
@@ -1234,7 +1292,7 @@ export function DataTeknisView() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="olt">OLT / OLT Custom</Label>
+                    <Label htmlFor="olt">OLT / OLT Custom (Opsional)</Label>
                     <Input
                       id="olt"
                       value={form.olt || ''}

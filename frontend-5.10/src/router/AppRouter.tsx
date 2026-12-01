@@ -21,6 +21,7 @@ import { DiskonView } from '@/views/DiskonView'
 import { CalculatorView } from '@/views/CalculatorView'
 import { KalkulatorDiskonView } from '@/views/KalkulatorDiskonView'
 import { SKView } from '@/views/SKView'
+import { TopologyView } from '@/views/TopologyView'
 import { SKManagementView } from '@/views/SKManagementView'
 import { SystemSettingsView } from '@/views/SystemSettingsView'
 import { ApiKeysView } from '@/views/ApiKeysView'
@@ -168,7 +169,7 @@ function AppRoutes() {
               </PermissionRoute>
             }
           />
-          <Route path="/topology/olt/:olt_id" element={<PlaceholderPage title="Topologi OLT" taskNumber={7} />} />
+          <Route path="/topology/olt/:olt_id" element={<TopologyView />} />
           <Route path="/traffic-monitoring" element={<PlaceholderPage title="Traffic Monitoring" taskNumber={7} />} />
           <Route path="/monitoring-tv" element={<TVMonitoringView />} />
           <Route path="/inventory" element={<PermissionRoute permission="view_inventory"><InventoryView /></PermissionRoute>} />
