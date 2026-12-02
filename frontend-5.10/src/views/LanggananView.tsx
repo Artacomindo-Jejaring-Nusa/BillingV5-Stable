@@ -789,7 +789,16 @@ export function LanggananView() {
                         <ArrowUpDown className="h-3.5 w-3.5" />
                       </button>
                     </TableHead>
-                    <TableHead className="px-4 py-3 text-xs uppercase tracking-wide whitespace-nowrap">Jatuh Tempo</TableHead>
+                    <TableHead className="px-4 py-3 text-xs uppercase tracking-wide whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => handleSort('tgl_jatuh_tempo')}
+                        className="inline-flex items-center gap-1 font-medium hover:text-foreground"
+                      >
+                        Jatuh Tempo
+                        <ArrowUpDown className="h-3.5 w-3.5" />
+                      </button>
+                    </TableHead>
                     <TableHead className="px-4 py-3 text-xs uppercase tracking-wide text-right whitespace-nowrap">Actions</TableHead>
                   </TableRow>
                 </TableHeader>

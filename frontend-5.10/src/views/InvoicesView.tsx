@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Ban,
+  BellRing,
   CheckCircle2,
   Copy,
   Download,
@@ -8,7 +9,6 @@ import {
   Eye,
   Filter,
   Loader2,
-  MessageCircle,
   Plus,
   RefreshCw,
   RotateCcw,
@@ -282,19 +282,19 @@ export function InvoicesView() {
     setFeedback({ type: 'success', text: `Link pembayaran ${inv.invoice_number} disalin.` })
   }
 
-  const handleResendWa = async (inv: InvoiceItem) => {
+  const handleRemindMobile = async (inv: InvoiceItem) => {
     try {
-      setFeedback({ type: 'success', text: 'Sedang mengirim notifikasi WhatsApp...' })
-      const res = await apiClient.post(`/invoices/${inv.id}/resend-wa`)
+      setFeedback({ type: 'success', text: 'Sedang mengirim pengingat ke aplikasi mobile...' })
+      const res = await apiClient.post(`/invoices/${inv.id}/remind-mobile`)
       setFeedback({
         type: 'success',
-        text: res.data?.message || `Notifikasi WhatsApp untuk ${inv.invoice_number} berhasil dikirim ulang!`,
+        text: res.data?.message || `Pengingat mobile untuk ${inv.invoice_number} berhasil dikirim!`,
       })
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { error?: string; detail?: string } } })?.response?.data?.error ||
         (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ||
-        'Gagal mengirim ulang notifikasi WhatsApp.'
+        'Gagal mengirim pengingat mobile.'
       setFeedback({ type: 'error', text: msg })
     }
   }
@@ -741,11 +741,11 @@ export function InvoicesView() {
                               <Button
                                 size="icon"
                                 variant="ghost"
-                                className="h-8 w-8 text-emerald-600 hover:text-emerald-700"
-                                onClick={() => void handleResendWa(inv)}
-                                title="Kirim Ulang WA"
+                                className="h-8 w-8 text-amber-600 hover:text-amber-700"
+                                onClick={() => void handleRemindMobile(inv)}
+                                title="Remind Mobile"
                               >
-                                <MessageCircle className="h-4 w-4" />
+                                <BellRing className="h-4 w-4" />
                               </Button>
                             )}
                             {canEditInvoice && inv.status_invoice !== 'Lunas' && (
