@@ -77,6 +77,7 @@ type BillingUsecase interface {
 	DeleteInvoice(ctx context.Context, id uint64) error
 	ExpireInvoice(ctx context.Context, id uint64) (*Invoice, error)
 	ResendWhatsAppNotification(ctx context.Context, id uint64) error
+	RemindMobileNotification(ctx context.Context, id uint64) (int, error)
 	RetryXenditInvoice(ctx context.Context, id uint64) (*Invoice, error)
 	
 	// Xendit Webhook Callback

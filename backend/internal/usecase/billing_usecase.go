@@ -918,6 +918,36 @@ func (u *billingUsecase) ResendWhatsAppNotification(ctx context.Context, id uint
 	return nil
 }
 
+func (u *billingUsecase) RemindMobileNotification(ctx context.Context, id uint64) (int, error) {
+	invoice, err := u.invoiceRepo.GetByID(ctx, id)
+	if err != nil {
+		return 0, err
+	}
+	if invoice == nil {
+		return 0, errors.New("invoice tidak ditemukan")
+	}
+
+	pelanggan, err := u.pelangganRepo.GetByID(ctx, invoice.PelangganID)
+	if err != nil {
+		return 0, err
+	}
+	if pelanggan == nil {
+		return 0, errors.New("pelanggan tidak ditemukan")
+	}
+
+	title := "Pengingat Tagihan"
+	body := fmt.Sprintf("Halo %s, mohon segera lakukan pembayaran invoice %s sebesar Rp %d.",
+		pelanggan.Nama, invoice.InvoiceNumber, int(invoice.TotalHarga))
+
+	sentCount, err := u.dispatchCustomerInvoiceFCM(ctx, *pelanggan, invoice, title, body)
+	if err != nil {
+		return 0, err
+	}
+
+	u.logActivity(ctx, "Remind Mobile Notification", fmt.Sprintf("Sent FCM invoice reminder for %s to %s (%d device)", invoice.InvoiceNumber, pelanggan.Nama, sentCount))
+	return sentCount, nil
+}
+
 func (u *billingUsecase) RetryXenditInvoice(ctx context.Context, id uint64) (*domain.Invoice, error) {
 	invoice, err := u.invoiceRepo.GetByID(ctx, id)
 	if err != nil || invoice == nil {
@@ -4000,20 +4030,20 @@ func (u *billingUsecase) generateFallbackMLInsights(customers []domain.MLCustome
 	return resp
 }
 
-// sendCustomerInvoicePush sends real-time FCM Push Notification to customer's mobile app
-func (u *billingUsecase) sendCustomerInvoicePush(inv *domain.Invoice, pelanggan domain.Pelanggan) {
+// dispatchCustomerInvoiceFCM looks up active customer FCM tokens and sends an invoice push notification.
+func (u *billingUsecase) dispatchCustomerInvoiceFCM(ctx context.Context, pelanggan domain.Pelanggan, inv *domain.Invoice, title, body string) (int, error) {
 	if inv == nil || pelanggan.ID == 0 {
-		return
+		return 0, errors.New("data invoice atau pelanggan tidak valid")
 	}
 
 	db := database.GetDB()
 	if db == nil {
-		return
+		return 0, errors.New("database belum siap")
 	}
 
 	var tokens []domain.PelangganFcmToken
-	if err := db.Where("pelanggan_id = ?", pelanggan.ID).Find(&tokens).Error; err != nil || len(tokens) == 0 {
-		return
+	if err := db.Where("pelanggan_id = ?", pelanggan.ID).Find(&tokens).Error; err != nil {
+		return 0, err
 	}
 
 	tokenStrings := make([]string, 0, len(tokens))
@@ -4024,12 +4054,8 @@ func (u *billingUsecase) sendCustomerInvoicePush(inv *domain.Invoice, pelanggan 
 	}
 
 	if len(tokenStrings) == 0 {
-		return
+		return 0, fmt.Errorf("pelanggan %s belum memiliki perangkat mobile terdaftar", pelanggan.Nama)
 	}
-
-	title := "Tagihan Baru Telah Terbit"
-	body := fmt.Sprintf("Halo %s, invoice %s sebesar Rp %d telah diterbitkan. Silakan cek menu tagihan.",
-		pelanggan.Nama, inv.InvoiceNumber, int(inv.TotalHarga))
 
 	data := map[string]string{
 		"type":           "invoice",
@@ -4038,8 +4064,22 @@ func (u *billingUsecase) sendCustomerInvoicePush(inv *domain.Invoice, pelanggan 
 		"pelanggan_id":   fmt.Sprintf("%d", pelanggan.ID),
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	sendCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
 
-	fcm.SendToCustomerTokens(ctx, tokenStrings, title, body, data)
+	fcm.SendToCustomerTokens(sendCtx, tokenStrings, title, body, data)
+	return len(tokenStrings), nil
+}
+
+// sendCustomerInvoicePush sends real-time FCM Push Notification to customer's mobile app
+func (u *billingUsecase) sendCustomerInvoicePush(inv *domain.Invoice, pelanggan domain.Pelanggan) {
+	if inv == nil || pelanggan.ID == 0 {
+		return
+	}
+
+	title := "Tagihan Baru Telah Terbit"
+	body := fmt.Sprintf("Halo %s, invoice %s sebesar Rp %d telah diterbitkan. Silakan cek menu tagihan.",
+		pelanggan.Nama, inv.InvoiceNumber, int(inv.TotalHarga))
+
+	_, _ = u.dispatchCustomerInvoiceFCM(context.Background(), pelanggan, inv, title, body)
 }

@@ -45,6 +45,7 @@ func NewBillingHandler(r *gin.RouterGroup, bu domain.BillingUsecase, authMiddlew
 		invoiceGroup.POST("/:id/expire", middleware.PermissionMiddleware("edit_invoices"), handler.ExpireInvoice)
 		invoiceGroup.DELETE("/:id", middleware.PermissionMiddleware("delete_invoices"), handler.DeleteInvoice)
 		invoiceGroup.POST("/:id/resend-wa", middleware.PermissionMiddleware("edit_invoices"), handler.ResendWA)
+		invoiceGroup.POST("/:id/remind-mobile", middleware.PermissionMiddleware("edit_invoices"), handler.RemindMobile)
 		invoiceGroup.POST("/:id/retry-xendit", middleware.PermissionMiddleware("edit_invoices"), handler.RetryXenditInvoice)
 	}
 
@@ -775,6 +776,25 @@ func (h *BillingHandler) ResendWA(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{"message": "Notifikasi WhatsApp berhasil dikirim ulang"})
+}
+
+func (h *BillingHandler) RemindMobile(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ID tidak valid"})
+		return
+	}
+
+	sentCount, err := h.billingUsecase.RemindMobileNotification(c.Request.Context(), id)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"message":      fmt.Sprintf("Pengingat mobile (FCM) berhasil dikirim ke %d perangkat", sentCount),
+		"device_count": sentCount,
+	})
 }
 
 func (h *BillingHandler) RetryXenditInvoice(c *gin.Context) {
