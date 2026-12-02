@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
+import emptyTicket3d from '@/assets/empty-ticket-3d.png'
 import apiClient, { troubleTicketAPI } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -747,7 +748,11 @@ export function TroubleTicketView() {
           </div>
         ) : tickets.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
-            <TicketCheck className="h-12 w-12 mb-3" />
+            <img
+              src={emptyTicket3d}
+              alt="Tidak ada ticket"
+              className="h-36 w-auto object-contain mb-3 drop-shadow-md"
+            />
             <p className="font-medium">Tidak ada ticket ditemukan</p>
             <p className="text-sm mt-1">Coba ubah filter atau buat ticket baru</p>
           </div>

@@ -23,6 +23,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import discount3d from '@/assets/discount-3d.png'
 
 interface Brand {
   id_brand: string
@@ -333,9 +334,11 @@ export function KalkulatorDiskonView() {
           <CardContent className="pt-6">
             {!calculationResult ? (
               <div className="py-10 text-center space-y-4">
-                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-                  <Percent className="h-8 w-8 text-muted-foreground" />
-                </div>
+                <img
+                  src={discount3d}
+                  alt="Simulasi Diskon"
+                  className="mx-auto h-36 w-auto object-contain drop-shadow-md"
+                />
                 <div>
                   <h3 className="text-base font-semibold">Siap Menghitung Diskon!</h3>
                   <p className="text-sm text-muted-foreground mt-1">

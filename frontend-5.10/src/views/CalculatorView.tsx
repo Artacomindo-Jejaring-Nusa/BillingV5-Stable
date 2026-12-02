@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import calculator3d from '@/assets/calculator-3d.png'
 
 interface Brand {
   id_brand: string
@@ -340,9 +341,11 @@ export function CalculatorView() {
           <CardContent className="pt-6">
             {!calculationResult ? (
               <div className="py-10 text-center space-y-4">
-                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-                  <Calculator className="h-8 w-8 text-muted-foreground" />
-                </div>
+                <img
+                  src={calculator3d}
+                  alt="Simulasi Harga"
+                  className="mx-auto h-36 w-auto object-contain drop-shadow-md"
+                />
                 <div>
                   <h3 className="text-base font-semibold">Siap Menghitung!</h3>
                   <p className="text-sm text-muted-foreground mt-1">
