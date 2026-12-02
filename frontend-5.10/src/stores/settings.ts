@@ -49,9 +49,16 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   fetchMaintenanceStatus: async () => {
     set({ isLoading: true })
     try {
-      const response = await apiClient.get('/system/settings/maintenance_mode', {
-        headers: { 'X-Silent': 'true' },
-      })
+      let response
+      try {
+        response = await apiClient.get('/system/maintenance-status', {
+          headers: { 'X-Silent': 'true' },
+        })
+      } catch {
+        response = await apiClient.get('/system/settings/maintenance_mode', {
+          headers: { 'X-Silent': 'true' },
+        })
+      }
       const setting = response.data?.data?.value
       if (setting && typeof setting === 'string') {
         const [status, ...msgParts] = setting.split('|')

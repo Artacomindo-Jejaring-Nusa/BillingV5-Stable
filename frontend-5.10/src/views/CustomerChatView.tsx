@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import customerSupport3d from '@/assets/customer-support-3d.png'
 import {
   ArrowLeft,
   Bot,
@@ -13,7 +14,6 @@ import {
   LockOpen,
   MapPin,
   MessageSquare,
-  MessageSquarePlus,
   PanelRightClose,
   PanelRightOpen,
   Pencil,
@@ -1313,9 +1313,11 @@ export function CustomerChatView() {
         <main className={`flex-1 min-w-0 flex flex-col bg-muted/20 ${!activeRoom ? 'hidden md:flex' : 'flex'}`}>
           {!activeRoom ? (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-4">
-                <MessageSquarePlus className="h-8 w-8" />
-              </div>
+              <img
+                src={customerSupport3d}
+                alt="Customer Support"
+                className="h-44 w-auto object-contain mb-4 drop-shadow-md"
+              />
               <h3 className="text-lg font-bold">Pusat Layanan Chat Pelanggan</h3>
               <p className="text-sm text-muted-foreground max-w-sm mt-1">
                 Pilih salah satu percakapan di sebelah kiri untuk membaca, membalas pesan, atau membuat Trouble Ticket.

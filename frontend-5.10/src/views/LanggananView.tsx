@@ -10,6 +10,7 @@ import {
   FileSpreadsheet,
   Filter,
   Loader2,
+  MoreVertical,
   Plus,
   Receipt,
   RefreshCw,
@@ -830,43 +831,41 @@ export function LanggananView() {
                         {formatDate(item.tgl_jatuh_tempo)}
                       </TableCell>
                       <TableCell className="px-4 py-3.5 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-7 px-2 text-xs text-purple-700 border-purple-200 hover:bg-purple-50 dark:text-purple-300 dark:border-purple-800 dark:hover:bg-purple-950"
-                            onClick={() => void openTagihanModal(item)}
-                          >
-                            <Receipt className="mr-1 h-3.5 w-3.5" />
-                            Tagihan
-                          </Button>
-                          {canEdit && (
-                            <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => openEdit(item)}>
-                              <Edit className="mr-1 h-3.5 w-3.5" />
-                              Edit
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Aksi Langganan">
+                              <MoreVertical className="h-4 w-4" />
                             </Button>
-                          )}
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-7 px-2 text-xs text-sky-700 border-sky-200 hover:bg-sky-50 dark:text-sky-300 dark:border-sky-800 dark:hover:bg-sky-950"
-                            onClick={() => void openViewModal(item)}
-                          >
-                            <Eye className="mr-1 h-3.5 w-3.5" />
-                            View
-                          </Button>
-                          {canDelete && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="h-7 px-2 text-xs text-destructive hover:text-destructive"
-                              onClick={() => setDeleteTarget(item)}
-                            >
-                              <Trash2 className="mr-1 h-3.5 w-3.5" />
-                              Hapus
-                            </Button>
-                          )}
-                        </div>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-44">
+                            <DropdownMenuItem onClick={() => void openTagihanModal(item)}>
+                              <Receipt className="mr-2 h-4 w-4 text-purple-600" />
+                              Tagihan
+                            </DropdownMenuItem>
+                            {canEdit && (
+                              <DropdownMenuItem onClick={() => openEdit(item)}>
+                                <Edit className="mr-2 h-4 w-4" />
+                                Edit
+                              </DropdownMenuItem>
+                            )}
+                            <DropdownMenuItem onClick={() => void openViewModal(item)}>
+                              <Eye className="mr-2 h-4 w-4 text-sky-600" />
+                              View Detail
+                            </DropdownMenuItem>
+                            {canDelete && (
+                              <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  onClick={() => setDeleteTarget(item)}
+                                  className="text-destructive focus:text-destructive"
+                                >
+                                  <Trash2 className="mr-2 h-4 w-4" />
+                                  Hapus
+                                </DropdownMenuItem>
+                              </>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </TableCell>
                     </TableRow>
                   ))}

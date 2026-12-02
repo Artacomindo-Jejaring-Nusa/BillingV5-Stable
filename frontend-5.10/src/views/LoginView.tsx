@@ -12,15 +12,18 @@ import {
   Lock,
   Mail,
   Receipt,
+  RefreshCw,
   ShieldCheck,
 } from 'lucide-react'
 import apiClient from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
+import { useSettingsStore } from '@/stores/settings'
 import { getDefaultHomeRoute } from '@/router/guards'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import loginIllustration from '@/assets/login-illustration.png'
+import underMaintenance3d from '@/assets/under-maintenance-3d.png'
 
 interface ErrorResponse {
   detail?: string
@@ -44,14 +47,22 @@ export function LoginView() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
+  const [bypassMaintenance, setBypassMaintenance] = useState(false)
+
+  const maintenanceMode = useSettingsStore((s) => s.maintenanceMode)
+  const maintenanceLoading = useSettingsStore((s) => s.isLoading)
+  const fetchMaintenanceStatus = useSettingsStore((s) => s.fetchMaintenanceStatus)
 
   useEffect(() => {
+    void fetchMaintenanceStatus()
     const rememberedEmail = localStorage.getItem('remember_email')
     if (rememberedEmail) {
       setEmail(rememberedEmail)
       setRememberMe(true)
     }
-  }, [])
+  }, [fetchMaintenanceStatus])
+
+  const showMaintenanceModal = maintenanceMode.isActive && !bypassMaintenance
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -116,7 +127,12 @@ export function LoginView() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-white text-[#0F172A]">
+    <div className="relative min-h-screen">
+      <div
+        className={`min-h-screen flex flex-col lg:flex-row bg-white text-[#0F172A] transition-all duration-300 ${
+          showMaintenanceModal ? 'blur-md pointer-events-none select-none' : ''
+        }`}
+      >
       {/* Left Panel: Login Form */}
       <div className="w-full lg:w-1/2 min-h-screen flex flex-col justify-between px-6 py-8 sm:px-12 bg-white">
         <div className="flex-1 flex items-center justify-center">
@@ -404,6 +420,50 @@ export function LoginView() {
           <span className="text-[13px] font-medium text-white">Billing terintegrasi</span>
         </div>
       </div>
+      </div>
+
+      {showMaintenanceModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-2xl space-y-5">
+            <img
+              src={underMaintenance3d}
+              alt="Under Maintenance"
+              className="mx-auto h-40 w-auto object-contain"
+            />
+
+            <div className="space-y-2">
+              <span className="inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+                UNDER MAINTENANCE
+              </span>
+              <h2 className="text-2xl font-bold text-[#0F172A]">
+                Sistem Sedang Maintenance
+              </h2>
+              <p className="text-sm leading-relaxed text-[#64748B]">
+                {maintenanceMode.message || 'Sistem sedang dalam tahap pemeliharaan. Silakan coba kembali beberapa saat lagi.'}
+              </p>
+            </div>
+
+            <div className="pt-2 space-y-3">
+              <Button
+                type="button"
+                onClick={() => void fetchMaintenanceStatus()}
+                disabled={maintenanceLoading}
+                className="w-full h-11 rounded-xl bg-gradient-to-r from-[#0F2A8F] to-[#1E4FD8] text-white font-semibold"
+              >
+                <RefreshCw className={`mr-2 h-4 w-4 ${maintenanceLoading ? 'animate-spin' : ''}`} />
+                {maintenanceLoading ? 'Memeriksa Status...' : 'Muat Ulang Status'}
+              </Button>
+              <button
+                type="button"
+                onClick={() => setBypassMaintenance(true)}
+                className="text-xs font-medium text-[#64748B] hover:text-[#0F2A8F] hover:underline"
+              >
+                Login Khusus Admin
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
