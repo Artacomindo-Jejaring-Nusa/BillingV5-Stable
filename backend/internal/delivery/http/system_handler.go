@@ -23,6 +23,9 @@ func NewSystemHandler(r *gin.RouterGroup, su domain.SystemUsecase, sm *scheduler
 		schedulerMgr: sm,
 	}
 
+	// Public read-only maintenance status so /login can display maintenance modal before authentication
+	r.GET("/system/maintenance-status", handler.GetMaintenanceStatus)
+
 	systemGroup := r.Group("/system")
 	systemGroup.Use(authMiddleware)
 	{
@@ -65,6 +68,15 @@ func NewSystemHandler(r *gin.RouterGroup, su domain.SystemUsecase, sm *scheduler
 		compatGroup.PATCH("/sk/:id", middleware.PermissionMiddleware("manage_sk"), handler.UpdateSK)
 		compatGroup.DELETE("/sk/:id", middleware.PermissionMiddleware("manage_sk"), handler.DeleteSK)
 	}
+}
+
+func (h *SystemHandler) GetMaintenanceStatus(c *gin.Context) {
+	val, err := h.usecase.GetSetting(c.Request.Context(), "maintenance_mode")
+	if err != nil {
+		c.JSON(http.StatusOK, gin.H{"data": gin.H{"key": "maintenance_mode", "value": "false"}})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"data": gin.H{"key": "maintenance_mode", "value": val}})
 }
 
 func (h *SystemHandler) GetSetting(c *gin.Context) {
