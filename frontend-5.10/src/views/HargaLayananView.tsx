@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Edit, Loader2, Package, Plus, RefreshCw, Search, Tag, Trash2, Wifi } from 'lucide-react'
 import apiClient from '@/services/api'
+import { EmptySearchState } from '@/components/EmptySearchState'
 import { useAuthStore } from '@/stores/auth'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -337,9 +338,11 @@ export function HargaLayananView() {
 
               <CardContent className="p-5">
                 {pkgs.length === 0 ? (
-                  <div className="py-8 text-center text-sm text-muted-foreground border border-dashed rounded-lg">
-                    {searchQuery ? 'Tidak ada paket yang cocok dengan pencarian.' : 'Belum ada paket untuk brand ini.'}
-                  </div>
+                  <EmptySearchState
+                    message={searchQuery ? 'Tidak ada paket yang cocok dengan pencarian.' : 'Belum ada paket untuk brand ini.'}
+                    className="py-8 text-center text-sm text-muted-foreground border border-dashed rounded-lg space-y-2"
+                    imageClassName="h-24 w-auto object-contain mx-auto drop-shadow-md"
+                  />
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
                     {pkgs.map((pkg) => {

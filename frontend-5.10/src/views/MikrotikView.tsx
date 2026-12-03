@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import apiClient from '@/services/api'
+import emptySearch3d from '@/assets/empty-search-3d.png'
 import { useAuthStore } from '@/stores/auth'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -404,7 +405,7 @@ export function MikrotikView() {
       ) : servers.length === 0 ? (
         <Card className="shadow-xs">
           <CardContent className="py-16 text-center">
-            <Server className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3" />
+            <img src={emptySearch3d} alt="Belum ada server" className="h-28 w-auto object-contain mx-auto mb-3 drop-shadow-md" />
             <h3 className="text-base font-semibold text-foreground/90">Belum ada server ditemukan</h3>
             <p className="text-xs text-muted-foreground mt-1 mb-4">
               {hasFilters ? 'Coba ubah filter pencarian Anda' : 'Tambahkan server Mikrotik pertama untuk mulai mengelola koneksi'}

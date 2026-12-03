@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import apiClient from '@/services/api'
+import { EmptySearchState } from '@/components/EmptySearchState'
 import { useAuthStore } from '@/stores/auth'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -903,8 +904,12 @@ export function ODPView() {
               <TableBody>
                 {filteredOdps.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="text-center py-10 text-xs text-muted-foreground">
-                      {loading ? 'Memuat data ODP...' : 'Belum ada data ODP'}
+                    <TableCell colSpan={7} className="p-0">
+                      {loading ? (
+                        <div className="py-10 text-center text-xs text-muted-foreground">Memuat data ODP...</div>
+                      ) : (
+                        <EmptySearchState message="Belum ada data ODP" className="py-10 text-center text-xs text-muted-foreground space-y-2" imageClassName="h-24 w-auto object-contain mx-auto drop-shadow-md" />
+                      )}
                     </TableCell>
                   </TableRow>
                 ) : (

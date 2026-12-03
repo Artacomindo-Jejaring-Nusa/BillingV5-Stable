@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react'
 import apiClient from '@/services/api'
+import { EmptySearchState } from '@/components/EmptySearchState'
 import { useAuthStore } from '@/stores/auth'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -636,9 +637,7 @@ export function InvoicesView() {
               ))}
             </div>
           ) : list.length === 0 ? (
-            <div className="py-12 text-center text-sm text-muted-foreground">
-              Belum ada data invoice yang ditemukan.
-            </div>
+            <EmptySearchState message="Belum ada data invoice yang ditemukan." />
           ) : (
             <div className="overflow-x-auto">
               <Table>

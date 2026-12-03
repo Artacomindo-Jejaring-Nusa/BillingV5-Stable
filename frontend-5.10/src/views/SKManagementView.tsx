@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react'
 import apiClient from '@/services/api'
+import emptySearch3d from '@/assets/empty-search-3d.png'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -324,7 +325,7 @@ export function SKManagementView() {
             </div>
           ) : skItems.length === 0 ? (
             <div className="py-16 text-center">
-              <FileText className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3" />
+              <img src={emptySearch3d} alt="Belum ada konten" className="h-28 w-auto object-contain mx-auto mb-3 drop-shadow-md" />
               <div className="text-sm font-medium text-foreground">Belum ada konten tersedia</div>
               <p className="text-xs text-muted-foreground mt-1 mb-4">
                 Tambahkan syarat &amp; ketentuan atau catatan rilis pertama Anda.

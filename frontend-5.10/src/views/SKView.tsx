@@ -15,6 +15,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import apiClient from '@/services/api'
+import emptySearch3d from '@/assets/empty-search-3d.png'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -282,7 +283,7 @@ export function SKView() {
             </div>
           ) : filteredItems.length === 0 ? (
             <div className="py-12 text-center space-y-2">
-              <FileText className="h-12 w-12 mx-auto text-muted-foreground" />
+              <img src={emptySearch3d} alt="Tidak ada dokumen" className="h-28 w-auto object-contain mx-auto drop-shadow-md" />
               <p className="font-semibold">Tidak ada dokumen ditemukan</p>
               <p className="text-sm text-muted-foreground">
                 {searchQuery || selectedType !== 'all'

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import apiClient from '@/services/api'
+import { EmptySearchState } from '@/components/EmptySearchState'
 import { useAuthStore } from '@/stores/auth'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -364,8 +365,8 @@ export function RolesView() {
               <TableBody>
                 {roles.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={4} className="text-center py-10 text-xs text-muted-foreground">
-                      Tidak ada data roles
+                    <TableCell colSpan={4} className="p-0">
+                      <EmptySearchState message="Tidak ada data roles" className="py-10 text-center text-xs text-muted-foreground space-y-2" imageClassName="h-24 w-auto object-contain mx-auto drop-shadow-md" />
                     </TableCell>
                   </TableRow>
                 ) : (

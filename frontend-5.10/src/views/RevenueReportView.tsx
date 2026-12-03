@@ -14,6 +14,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import apiClient from '@/services/api'
+import { EmptySearchState } from '@/components/EmptySearchState'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -928,8 +929,8 @@ export function RevenueReportView() {
                       <TableBody className="text-xs">
                         {filteredClassifiedCustomers.length === 0 ? (
                           <TableRow>
-                            <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
-                              Tidak ada data pelanggan untuk filter ini.
+                            <TableCell colSpan={8} className="p-0">
+                              <EmptySearchState message="Tidak ada data pelanggan untuk filter ini." className="py-8 text-center text-muted-foreground space-y-2" imageClassName="h-24 w-auto object-contain mx-auto drop-shadow-md" />
                             </TableCell>
                           </TableRow>
                         ) : (

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import apiClient from '@/services/api'
+import { EmptySearchState } from '@/components/EmptySearchState'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -1003,7 +1004,7 @@ export function TroubleTicketReportView() {
               Memuat detail tiket...
             </div>
           ) : paginatedTicketDetails.length === 0 ? (
-            <div className="py-12 text-center text-xs text-muted-foreground">Tidak ada tiket yang cocok dengan filter</div>
+            <EmptySearchState message="Tidak ada tiket yang cocok dengan filter" className="py-12 text-center text-xs text-muted-foreground space-y-3" />
           ) : (
             <>
               <div className="border rounded-lg overflow-x-auto">

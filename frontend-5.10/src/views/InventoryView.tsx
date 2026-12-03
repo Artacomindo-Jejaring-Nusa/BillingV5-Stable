@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import apiClient from '@/services/api'
+import { EmptySearchState } from '@/components/EmptySearchState'
 import { useAuthStore } from '@/stores/auth'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -727,8 +728,8 @@ export function InventoryView() {
                       <TableBody>
                         {paginatedItems.length === 0 ? (
                           <TableRow>
-                            <TableCell colSpan={7} className="text-center py-12 text-xs text-muted-foreground">
-                              Belum ada perangkat inventaris
+                            <TableCell colSpan={7} className="p-0">
+                              <EmptySearchState message="Belum ada perangkat inventaris" className="py-12 text-center text-xs text-muted-foreground space-y-2" imageClassName="h-24 w-auto object-contain mx-auto drop-shadow-md" />
                             </TableCell>
                           </TableRow>
                         ) : (

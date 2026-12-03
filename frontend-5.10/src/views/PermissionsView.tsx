@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import apiClient from '@/services/api'
+import { EmptySearchState } from '@/components/EmptySearchState'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -456,8 +457,8 @@ export function PermissionsView() {
           Memuat permissions...
         </Card>
       ) : filteredPermissions.length === 0 ? (
-        <Card className="py-14 text-center text-xs text-muted-foreground">
-          Tidak ada permissions yang cocok dengan filter.
+        <Card>
+          <EmptySearchState message="Tidak ada permissions yang cocok dengan filter." className="py-12 text-center text-xs text-muted-foreground space-y-3" />
         </Card>
       ) : viewMode === 'matrix' ? (
         <div className="space-y-4">

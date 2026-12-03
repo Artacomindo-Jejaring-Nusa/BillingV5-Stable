@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import apiClient from '@/services/api'
+import { EmptySearchState } from '@/components/EmptySearchState'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -505,8 +506,8 @@ export function ActivityLogView() {
                     <TableBody>
                       {logs.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={4} className="text-center py-12 text-xs text-muted-foreground">
-                            Belum ada aktivitas yang tercatat
+                          <TableCell colSpan={4} className="p-0">
+                            <EmptySearchState message="Belum ada aktivitas yang tercatat" className="py-12 text-center text-xs text-muted-foreground space-y-2" imageClassName="h-24 w-auto object-contain mx-auto drop-shadow-md" />
                           </TableCell>
                         </TableRow>
                       ) : (
@@ -705,8 +706,8 @@ export function ActivityLogView() {
                     <TableBody>
                       {systemLogs.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={5} className="text-center py-12 text-xs text-muted-foreground">
-                            Belum ada log sistem ditemukan
+                          <TableCell colSpan={5} className="p-0">
+                            <EmptySearchState message="Belum ada log sistem ditemukan" className="py-12 text-center text-xs text-muted-foreground space-y-2" imageClassName="h-24 w-auto object-contain mx-auto drop-shadow-md" />
                           </TableCell>
                         </TableRow>
                       ) : (

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Edit, Loader2, Pause, Percent, Play, Plus, RefreshCw, Search, Trash2, X } from 'lucide-react'
 import apiClient from '@/services/api'
+import { EmptySearchState } from '@/components/EmptySearchState'
 import { useAuthStore } from '@/stores/auth'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -262,9 +263,7 @@ export function DiskonView() {
               ))}
             </div>
           ) : filteredList.length === 0 ? (
-            <div className="py-12 text-center text-sm text-muted-foreground">
-              Belum ada diskon yang sesuai.
-            </div>
+            <EmptySearchState message="Belum ada diskon yang sesuai." />
           ) : (
             <div className="overflow-x-auto">
               <Table>
