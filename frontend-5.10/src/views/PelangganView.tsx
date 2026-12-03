@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Download, Edit, Filter, Loader2, Plus, RefreshCw, Search, Trash2, Upload, X } from 'lucide-react'
 import apiClient from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
+import emptySearch3d from '@/assets/empty-search-3d.png'
 import { DEFAULT_LOCATIONS, fetchActiveLocations } from '@/utils/locations'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -495,8 +496,13 @@ export function PelangganView() {
               ))}
             </div>
           ) : list.length === 0 ? (
-            <div className="py-12 text-center text-sm text-muted-foreground">
-              Tidak ada data pelanggan yang ditemukan.
+            <div className="py-12 text-center text-sm text-muted-foreground space-y-3">
+              <img
+                src={emptySearch3d}
+                alt="Data tidak ditemukan"
+                className="h-32 w-auto object-contain mx-auto drop-shadow-md"
+              />
+              <p>Tidak ada data pelanggan yang ditemukan.</p>
             </div>
           ) : (
             <div className="overflow-x-auto">

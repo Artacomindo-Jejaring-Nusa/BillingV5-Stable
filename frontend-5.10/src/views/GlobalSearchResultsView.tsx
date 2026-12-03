@@ -8,11 +8,11 @@ import {
   Loader2,
   Receipt,
   Search,
-  SearchX,
   TicketCheck,
   Users,
   Wifi,
 } from 'lucide-react'
+import emptySearch3d from '@/assets/empty-search-3d.png'
 import apiClient from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { Badge } from '@/components/ui/badge'
@@ -452,7 +452,11 @@ export function GlobalSearchResultsView() {
       ) : (
         <Card className="py-0">
           <CardContent className="py-14 text-center space-y-3">
-            <SearchX className="h-12 w-12 text-muted-foreground/40 mx-auto" />
+            <img
+              src={emptySearch3d}
+              alt="Tidak Ada Hasil"
+              className="h-36 w-auto object-contain mx-auto drop-shadow-md"
+            />
             <div className="text-base font-semibold text-foreground">Tidak Ada Hasil</div>
             <p className="text-xs text-muted-foreground max-w-md mx-auto">
               Tidak ada hasil yang ditemukan untuk &quot;{queryParam}&quot;. Periksa ejaan kata
