@@ -355,7 +355,7 @@ func (u *dashboardUsecase) GetTVMonitoringData(ctx context.Context, lokasi strin
 	}
 	res, err := u.repo.GetTVMonitoringData(ctx, lokasi)
 	if err == nil && res != nil {
-		setCache(ctx, key, res, 15*time.Second)
+		setCache(ctx, key, res, 60*time.Second)
 	}
 	return res, err
 }

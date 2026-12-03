@@ -147,6 +147,17 @@ func main() {
 	ensureDeletedAt("api_keys")
 	ensureDeletedAt("user_fcm_tokens")
 
+	ensureIndex := func(table, indexName, cols string) {
+		var count int64
+		db.Raw("SELECT COUNT(*) FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?", table, indexName).Scan(&count)
+		if count == 0 {
+			db.Exec(fmt.Sprintf("CREATE INDEX %s ON %s (%s)", indexName, table, cols))
+		}
+	}
+	ensureIndex("invoices", "idx_invoices_deleted_status_harga", "deleted_at, status_invoice, total_harga")
+	ensureIndex("invoices", "idx_invoices_pelanggan_deleted_status", "pelanggan_id, deleted_at, status_invoice")
+	ensureIndex("pelanggan", "idx_pelanggan_alamat", "alamat(100)")
+
 	// Initialize structured logger
 	logger.Init(db)
 	logger.Info("Database connection established successfully")

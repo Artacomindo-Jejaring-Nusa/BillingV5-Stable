@@ -2983,6 +2983,13 @@ func (u *billingUsecase) ArchiveOldInvoices(ctx context.Context) error {
 	}
 
 	logger.Info("Successfully archived %d invoices.", len(archives))
+
+	// Prune system_logs older than 14 days to keep INSERT INTO system_logs fast
+	cutoffLog := time.Now().AddDate(0, 0, -14)
+	if err := db.WithContext(ctx).Where("timestamp < ?", cutoffLog).Delete(&domain.SystemLog{}).Error; err != nil {
+		logger.Warn("Failed to prune old system_logs: %v", err)
+	}
+
 	return nil
 }
 

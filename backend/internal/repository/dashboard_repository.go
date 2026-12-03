@@ -1177,11 +1177,12 @@ func (r *dashboardRepository) GetTVMonitoringData(ctx context.Context, lokasi st
 			COALESCE(SUM(CASE WHEN i.status_invoice = 'Lunas' THEN i.total_harga ELSE 0 END), 0) as paid_amount,
 			COALESCE(SUM(CASE WHEN i.status_invoice = 'Belum Bayar' THEN i.total_harga ELSE 0 END), 0) as unpaid_amount
 		`).
-		Joins("LEFT JOIN pelanggan p ON i.pelanggan_id = p.id").
 		Where("i.deleted_at IS NULL")
 
 	if !isAllLokasi {
-		invQuery = invQuery.Where("p.alamat = ?", cleanLokasi)
+		invQuery = invQuery.
+			Joins("LEFT JOIN pelanggan p ON i.pelanggan_id = p.id").
+			Where("p.alamat = ?", cleanLokasi)
 	}
 	if err := invQuery.Scan(&invStats).Error; err != nil {
 		return nil, err
@@ -1219,7 +1220,7 @@ func (r *dashboardRepository) GetTVMonitoringData(ctx context.Context, lokasi st
 		return nil, err
 	}
 
-	// Invoices per location
+	// Invoices per location (scoped to the Top 25 locations from rawLocUsers)
 	type RawLocInvoices struct {
 		Lokasi         string
 		TotalInvoices  int
@@ -1227,17 +1228,23 @@ func (r *dashboardRepository) GetTVMonitoringData(ctx context.Context, lokasi st
 		UnpaidInvoices int
 	}
 	var rawLocInvoices []RawLocInvoices
-	_ = r.db.WithContext(ctx).Table("invoices i").
-		Select(`
-			COALESCE(p.alamat, 'Tanpa Alamat') as lokasi,
-			COUNT(i.id) as total_invoices,
-			SUM(CASE WHEN i.status_invoice = 'Lunas' THEN 1 ELSE 0 END) as paid_invoices,
-			SUM(CASE WHEN i.status_invoice = 'Belum Bayar' THEN 1 ELSE 0 END) as unpaid_invoices
-		`).
-		Joins("JOIN pelanggan p ON i.pelanggan_id = p.id").
-		Where("i.deleted_at IS NULL AND p.alamat IS NOT NULL AND p.alamat != ''").
-		Group("p.alamat").
-		Scan(&rawLocInvoices).Error
+	if len(rawLocUsers) > 0 {
+		topLokasis := make([]string, 0, len(rawLocUsers))
+		for _, loc := range rawLocUsers {
+			topLokasis = append(topLokasis, loc.Lokasi)
+		}
+		_ = r.db.WithContext(ctx).Table("invoices i").
+			Select(`
+				COALESCE(p.alamat, 'Tanpa Alamat') as lokasi,
+				COUNT(i.id) as total_invoices,
+				SUM(CASE WHEN i.status_invoice = 'Lunas' THEN 1 ELSE 0 END) as paid_invoices,
+				SUM(CASE WHEN i.status_invoice = 'Belum Bayar' THEN 1 ELSE 0 END) as unpaid_invoices
+			`).
+			Joins("JOIN pelanggan p ON i.pelanggan_id = p.id").
+			Where("i.deleted_at IS NULL AND p.deleted_at IS NULL AND p.alamat IN ?", topLokasis).
+			Group("p.alamat").
+			Scan(&rawLocInvoices).Error
+	}
 
 	invLocMap := make(map[string]RawLocInvoices)
 	for _, invL := range rawLocInvoices {
