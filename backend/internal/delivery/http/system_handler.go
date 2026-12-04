@@ -1,13 +1,19 @@
 package http
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
+	"time"
 
 	"billing-backend/internal/domain"
 	"billing-backend/internal/middleware"
 	"billing-backend/internal/scheduler"
+	"billing-backend/pkg/database"
+	"billing-backend/pkg/fcm"
 
 	"github.com/gin-gonic/gin"
 )
@@ -23,14 +29,16 @@ func NewSystemHandler(r *gin.RouterGroup, su domain.SystemUsecase, sm *scheduler
 		schedulerMgr: sm,
 	}
 
-	// Public read-only maintenance status so /login can display maintenance modal before authentication
+	// Public read-only maintenance & mobile app update status
 	r.GET("/system/maintenance-status", handler.GetMaintenanceStatus)
+	r.GET("/system/mobile-update-info", handler.GetMobileUpdateInfo)
 
 	systemGroup := r.Group("/system")
 	systemGroup.Use(authMiddleware)
 	{
 		systemGroup.GET("/settings/:key", handler.GetSetting)
 		systemGroup.POST("/settings", middleware.PermissionMiddleware("manage_settings"), handler.SetSetting)
+		systemGroup.POST("/broadcast-mobile-update", middleware.PermissionMiddleware("manage_settings"), handler.BroadcastMobileUpdate)
 
 		// Scheduler
 		systemGroup.GET("/scheduler/status", middleware.PermissionMiddleware("manage_settings"), handler.GetSchedulerStatus)
@@ -77,6 +85,94 @@ func (h *SystemHandler) GetMaintenanceStatus(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"data": gin.H{"key": "maintenance_mode", "value": val}})
+}
+
+type MobileUpdateInfo struct {
+	LatestVersion string `json:"latest_version"`
+	ForceUpdate   bool   `json:"force_update"`
+	AndroidURL    string `json:"android_url"`
+	IOSURL        string `json:"ios_url"`
+	Title         string `json:"title"`
+	Message       string `json:"message"`
+}
+
+func (h *SystemHandler) GetMobileUpdateInfo(c *gin.Context) {
+	info := MobileUpdateInfo{
+		LatestVersion: "2.1.6",
+		ForceUpdate:   false,
+		Title:         "Update Aplikasi Portal Ajnusa Tersedia",
+		Message:       "Versi terbaru Portal Ajnusa telah tersedia. Segera perbarui aplikasi Anda untuk pengalaman terbaik.",
+	}
+	val, err := h.usecase.GetSetting(c.Request.Context(), "mobile_app_update")
+	if err == nil && strings.TrimSpace(val) != "" {
+		var parsed MobileUpdateInfo
+		if jsonErr := json.Unmarshal([]byte(val), &parsed); jsonErr == nil {
+			if parsed.LatestVersion != "" {
+				info.LatestVersion = parsed.LatestVersion
+			}
+			info.ForceUpdate = parsed.ForceUpdate
+			info.AndroidURL = parsed.AndroidURL
+			info.IOSURL = parsed.IOSURL
+			if parsed.Title != "" {
+				info.Title = parsed.Title
+			}
+			if parsed.Message != "" {
+				info.Message = parsed.Message
+			}
+		}
+	}
+	c.JSON(http.StatusOK, gin.H{"data": info})
+}
+
+type BroadcastMobileUpdateRequest struct {
+	Title         string `json:"title" binding:"required"`
+	Body          string `json:"body" binding:"required"`
+	LatestVersion string `json:"latest_version"`
+}
+
+func (h *SystemHandler) BroadcastMobileUpdate(c *gin.Context) {
+	var req BroadcastMobileUpdateRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Judul dan pesan pengumuman wajib diisi"})
+		return
+	}
+
+	db := database.GetDB()
+	if db == nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Database belum siap"})
+		return
+	}
+
+	var tokenStrings []string
+	if err := db.WithContext(c.Request.Context()).
+		Model(&domain.PelangganFcmToken{}).
+		Where("token != ''").
+		Distinct("token").
+		Pluck("token", &tokenStrings).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil daftar perangkat mobile: " + err.Error()})
+		return
+	}
+
+	if len(tokenStrings) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Belum ada perangkat mobile (FCM token) yang terdaftar"})
+		return
+	}
+
+	data := map[string]string{
+		"type":           "app_update",
+		"latest_version": strings.TrimSpace(req.LatestVersion),
+	}
+
+	go func(tokens []string, title, body string, payload map[string]string) {
+		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+		defer cancel()
+		fcm.SendToCustomerTokens(ctx, tokens, title, body, payload)
+	}(tokenStrings, strings.TrimSpace(req.Title), strings.TrimSpace(req.Body), data)
+
+	c.JSON(http.StatusOK, gin.H{
+		"message":      fmt.Sprintf("Pengumuman update sedang dikirim ke %d perangkat mobile", len(tokenStrings)),
+		"device_count": len(tokenStrings),
+	})
 }
 
 func (h *SystemHandler) GetSetting(c *gin.Context) {
