@@ -14,7 +14,9 @@ import {
   Plus,
   RefreshCw,
   Save,
+  Send,
   Settings,
+  Smartphone,
   Trash2,
   Wrench,
   X,
@@ -92,7 +94,7 @@ export function SystemSettingsView() {
   const maintenanceMode = useSettingsStore((s) => s.maintenanceMode)
   const fetchMaintenanceStatus = useSettingsStore((s) => s.fetchMaintenanceStatus)
 
-  const [activeTab, setActiveTab] = useState<'maintenance' | 'scheduler' | 'templates' | 'locations'>('maintenance')
+  const [activeTab, setActiveTab] = useState<'maintenance' | 'scheduler' | 'templates' | 'locations' | 'mobile-update'>('maintenance')
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
   // Maintenance state
@@ -132,6 +134,18 @@ export function SystemSettingsView() {
   const [loadingLocations, setLoadingLocations] = useState(true)
   const [savingLocations, setSavingLocations] = useState(false)
   const [newLocationName, setNewLocationName] = useState('')
+
+  // Mobile App Update & Broadcast FCM state
+  const [mobileVersion, setMobileVersion] = useState('2.1.6')
+  const [mobileForceUpdate, setMobileForceUpdate] = useState(false)
+  const [mobileAndroidUrl, setMobileAndroidUrl] = useState('')
+  const [mobileIosUrl, setMobileIosUrl] = useState('')
+  const [mobileTitle, setMobileTitle] = useState('Update Aplikasi Portal Ajnusa Tersedia')
+  const [mobileMessage, setMobileMessage] = useState(
+    'Versi terbaru Portal Ajnusa telah tersedia. Segera perbarui aplikasi Anda di Play Store / App Store untuk pengalaman terbaik.'
+  )
+  const [savingMobileUpdate, setSavingMobileUpdate] = useState(false)
+  const [broadcastingMobile, setBroadcastingMobile] = useState(false)
 
   const showFeedback = useCallback((text: string, type: 'success' | 'error' = 'success') => {
     setFeedback({ type, text })
@@ -440,6 +454,82 @@ export function SystemSettingsView() {
     }
   }
 
+  const fetchMobileUpdateInfo = useCallback(async () => {
+    try {
+      const res = await apiClient.get('/system/mobile-update-info', {
+        headers: { 'X-Silent': 'true' },
+      })
+      const d = res.data?.data
+      if (d) {
+        if (d.latest_version) setMobileVersion(d.latest_version)
+        if (typeof d.force_update === 'boolean') setMobileForceUpdate(d.force_update)
+        if (d.android_url) setMobileAndroidUrl(d.android_url)
+        if (d.ios_url) setMobileIosUrl(d.ios_url)
+        if (d.title) setMobileTitle(d.title)
+        if (d.message) setMobileMessage(d.message)
+      }
+    } catch {
+      // ignore if endpoint not deployed yet
+    }
+  }, [])
+
+  useEffect(() => {
+    void fetchMobileUpdateInfo()
+  }, [fetchMobileUpdateInfo])
+
+  const saveMobileUpdateConfig = async () => {
+    if (!mobileVersion.trim()) {
+      showFeedback('Versi terbaru aplikasi wajib diisi.', 'error')
+      return
+    }
+    setSavingMobileUpdate(true)
+    try {
+      await apiClient.post('/system/settings', {
+        key: 'mobile_app_update',
+        value: JSON.stringify({
+          latest_version: mobileVersion.trim(),
+          force_update: mobileForceUpdate,
+          android_url: mobileAndroidUrl.trim(),
+          ios_url: mobileIosUrl.trim(),
+          title: mobileTitle.trim() || 'Update Aplikasi Portal Ajnusa Tersedia',
+          message: mobileMessage.trim(),
+        }),
+      })
+      showFeedback('Pengaturan versi update aplikasi mobile berhasil disimpan.', 'success')
+    } catch (err) {
+      console.error('Gagal menyimpan pengaturan update mobile:', err)
+      showFeedback('Gagal menyimpan pengaturan update mobile.', 'error')
+    } finally {
+      setSavingMobileUpdate(false)
+    }
+  }
+
+  const broadcastMobileUpdate = async () => {
+    if (!mobileTitle.trim() || !mobileMessage.trim()) {
+      showFeedback('Judul dan pesan pengumuman wajib diisi.', 'error')
+      return
+    }
+    setBroadcastingMobile(true)
+    try {
+      const res = await apiClient.post('/system/broadcast-mobile-update', {
+        title: mobileTitle.trim(),
+        body: mobileMessage.trim(),
+        latest_version: mobileVersion.trim(),
+      })
+      showFeedback(
+        res.data?.message || 'Pengumuman update berhasil dikirim ke semua perangkat mobile.',
+        'success'
+      )
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
+        'Gagal mengirim pengumuman update ke mobile.'
+      showFeedback(msg, 'error')
+    } finally {
+      setBroadcastingMobile(false)
+    }
+  }
+
   const activeJobsCount = jobs.filter((j) => j.enabled).length
 
   return (
@@ -496,10 +586,10 @@ export function SystemSettingsView() {
       {/* Main Operational Tabs */}
       <Tabs
         value={activeTab}
-        onValueChange={(v) => setActiveTab(v as 'maintenance' | 'scheduler' | 'templates' | 'locations')}
+        onValueChange={(v) => setActiveTab(v as 'maintenance' | 'scheduler' | 'templates' | 'locations' | 'mobile-update')}
         className="space-y-4"
       >
-        <TabsList className="grid w-full sm:w-auto sm:inline-grid grid-cols-2 sm:grid-cols-4 h-auto p-1">
+        <TabsList className="grid w-full sm:w-auto sm:inline-grid grid-cols-2 sm:grid-cols-5 h-auto p-1">
           <TabsTrigger value="maintenance" className="gap-2 py-2 px-3.5 text-xs sm:text-sm">
             <Wrench className="h-4 w-4 shrink-0" />
             <span className="truncate">Maintenance</span>
@@ -527,6 +617,10 @@ export function SystemSettingsView() {
             <Badge variant="secondary" className="hidden md:inline-flex text-[10px] px-1.5 py-0">
               {locations.filter((l) => l.is_active).length}
             </Badge>
+          </TabsTrigger>
+          <TabsTrigger value="mobile-update" className="gap-2 py-2 px-3.5 text-xs sm:text-sm">
+            <Smartphone className="h-4 w-4 shrink-0" />
+            <span className="truncate">Update Mobile</span>
           </TabsTrigger>
         </TabsList>
 
@@ -1037,6 +1131,154 @@ export function SystemSettingsView() {
               )}
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* ================= TAB 5: UPDATE APLIKASI MOBILE ================= */}
+        <TabsContent value="mobile-update" className="space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <Card className="lg:col-span-7 py-0 overflow-hidden">
+              <CardHeader className="px-5 py-4">
+                <CardTitle className="text-base font-bold">Pengumuman &amp; Versi Update Mobile</CardTitle>
+                <CardDescription className="text-xs mt-0.5">
+                  Atur versi terbaru aplikasi Portal Ajnusa (Android &amp; iOS) dan kirim pengumuman push notification (FCM) ke seluruh pelanggan.
+                </CardDescription>
+              </CardHeader>
+              <Separator />
+              <CardContent className="p-5 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="mobile-version" className="text-sm font-medium">
+                      Versi Terbaru (SemVer)
+                    </Label>
+                    <Input
+                      id="mobile-version"
+                      value={mobileVersion}
+                      onChange={(e) => setMobileVersion(e.target.value)}
+                      placeholder="contoh: 2.2.0"
+                    />
+                    <p className="text-[11px] text-muted-foreground">
+                      Jika versi di HP pelanggan lebih rendah, modal himbauan update akan muncul saat app dibuka.
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 rounded-xl border bg-muted/40 p-3.5">
+                    <div className="space-y-0.5">
+                      <Label htmlFor="mobile-force-switch" className="text-sm font-semibold cursor-pointer">
+                        Wajib Update
+                      </Label>
+                      <p className="text-[11px] text-muted-foreground">
+                        Sembunyikan tombol &ldquo;Nanti&rdquo; di aplikasi mobile.
+                      </p>
+                    </div>
+                    <Switch
+                      id="mobile-force-switch"
+                      checked={mobileForceUpdate}
+                      onCheckedChange={setMobileForceUpdate}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="mobile-android-url" className="text-sm font-medium">
+                      Link Play Store (Android)
+                    </Label>
+                    <Input
+                      id="mobile-android-url"
+                      value={mobileAndroidUrl}
+                      onChange={(e) => setMobileAndroidUrl(e.target.value)}
+                      placeholder="https://play.google.com/store/apps/details?id=..."
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="mobile-ios-url" className="text-sm font-medium">
+                      Link App Store (iOS)
+                    </Label>
+                    <Input
+                      id="mobile-ios-url"
+                      value={mobileIosUrl}
+                      onChange={(e) => setMobileIosUrl(e.target.value)}
+                      placeholder="https://apps.apple.com/app/id..."
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="mobile-title" className="text-sm font-medium">
+                    Judul Pengumuman / Notifikasi
+                  </Label>
+                  <Input
+                    id="mobile-title"
+                    value={mobileTitle}
+                    onChange={(e) => setMobileTitle(e.target.value)}
+                    placeholder="Update Aplikasi Portal Ajnusa Tersedia"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="mobile-message" className="text-sm font-medium">
+                    Pesan Pengumuman Update
+                  </Label>
+                  <Textarea
+                    id="mobile-message"
+                    rows={3}
+                    value={mobileMessage}
+                    onChange={(e) => setMobileMessage(e.target.value)}
+                    placeholder="Tulis informasi perubahan atau himbauan update..."
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => void saveMobileUpdateConfig()}
+                    disabled={savingMobileUpdate}
+                  >
+                    {savingMobileUpdate ? (
+                      <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                    ) : (
+                      <Save className="h-4 w-4 mr-1.5" />
+                    )}
+                    Simpan Pengaturan Versi
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() => void broadcastMobileUpdate()}
+                    disabled={broadcastingMobile}
+                  >
+                    {broadcastingMobile ? (
+                      <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                    ) : (
+                      <Send className="h-4 w-4 mr-1.5" />
+                    )}
+                    Kirim Broadcast FCM ke Semua Mobile
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="lg:col-span-5 py-0 overflow-hidden">
+              <CardHeader className="px-5 py-4">
+                <CardTitle className="text-base font-bold">Pratinjau Pengumuman Mobile</CardTitle>
+                <CardDescription className="text-xs mt-0.5">
+                  Tampilan himbauan di aplikasi Android &amp; iOS pelanggan
+                </CardDescription>
+              </CardHeader>
+              <Separator />
+              <CardContent className="p-5 space-y-3 text-sm">
+                <div className="rounded-xl border bg-muted/40 p-4 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-foreground">{mobileTitle || 'Update Aplikasi'}</span>
+                    <Badge variant="secondary">v{mobileVersion || '-'}</Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground leading-relaxed">{mobileMessage}</p>
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  Tombol <strong>Simpan Pengaturan Versi</strong> mengaktifkan modal cek versi saat app dibuka; tombol <strong>Kirim Broadcast FCM</strong> mengirim notifikasi langsung ke seluruh perangkat Android &amp; iOS yang terdaftar.
+                </p>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
       </Tabs>
 
