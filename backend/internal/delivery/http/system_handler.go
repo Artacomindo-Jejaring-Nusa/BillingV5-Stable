@@ -4,16 +4,20 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"html"
 	"net/http"
+	"net/mail"
 	"strconv"
 	"strings"
 	"time"
 
+	"billing-backend/config"
 	"billing-backend/internal/domain"
 	"billing-backend/internal/middleware"
 	"billing-backend/internal/scheduler"
 	"billing-backend/pkg/database"
 	"billing-backend/pkg/fcm"
+	"billing-backend/pkg/mailer"
 
 	"github.com/gin-gonic/gin"
 )
@@ -39,6 +43,8 @@ func NewSystemHandler(r *gin.RouterGroup, su domain.SystemUsecase, sm *scheduler
 		systemGroup.GET("/settings/:key", handler.GetSetting)
 		systemGroup.POST("/settings", middleware.PermissionMiddleware("manage_settings"), handler.SetSetting)
 		systemGroup.POST("/broadcast-mobile-update", middleware.PermissionMiddleware("manage_settings"), handler.BroadcastMobileUpdate)
+		systemGroup.GET("/email-templates", middleware.PermissionMiddleware("manage_settings"), handler.GetEmailTemplates)
+		systemGroup.POST("/send-email", middleware.PermissionMiddleware("manage_settings"), handler.SendEmailBroadcast)
 
 		// Scheduler
 		systemGroup.GET("/scheduler/status", middleware.PermissionMiddleware("manage_settings"), handler.GetSchedulerStatus)
@@ -172,6 +178,176 @@ func (h *SystemHandler) BroadcastMobileUpdate(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"message":      fmt.Sprintf("Pengumuman update sedang dikirim ke %d perangkat mobile", len(tokenStrings)),
 		"device_count": len(tokenStrings),
+	})
+}
+
+type EmailTemplatePreset struct {
+	Key      string `json:"key"`
+	Name     string `json:"name"`
+	Subject  string `json:"subject"`
+	Title    string `json:"title"`
+	Body     string `json:"body"`
+	CTALabel string `json:"cta_label"`
+	CTAURL   string `json:"cta_url"`
+}
+
+func (h *SystemHandler) GetEmailTemplates(c *gin.Context) {
+	presets := []EmailTemplatePreset{
+		{
+			Key:      "invoice_info",
+			Name:     "Pemberitahuan Tagihan / Invoice",
+			Subject:  "[Artacom] Pemberitahuan Tagihan Layanan Internet",
+			Title:    "Pemberitahuan Tagihan Layanan Internet",
+			Body:     "Yth. Pelanggan Setia,\n\nTagihan layanan internet Anda untuk periode berjalan telah diterbitkan. Mohon segera melakukan pembayaran sebelum tanggal jatuh tempo agar layanan tetap aktif tanpa gangguan.\n\nAnda dapat melihat rincian tagihan dan melakukan pembayaran melalui aplikasi Portal Ajnusa.",
+			CTALabel: "Buka Portal Pelanggan",
+			CTAURL:   "https://www.jelantik.com",
+		},
+		{
+			Key:      "policy_update",
+			Name:     "Update Regulasi & Kebijakan Privasi",
+			Subject:  "[Artacom] Pembaruan Regulasi & Kebijakan Privasi Layanan",
+			Title:    "Pembaruan Syarat, Ketentuan & Kebijakan Privasi",
+			Body:     "Yth. Pelanggan Setia,\n\nKami informasikan terdapat pembaruan pada Syarat & Ketentuan serta Kebijakan Privasi layanan PT. Artacomindo Jejaring Nusa guna meningkatkan transparansi dan perlindungan data pelanggan.\n\nSilakan meninjau dokumen terbaru melalui tautan di bawah ini.",
+			CTALabel: "Lihat Kebijakan Privasi",
+			CTAURL:   "https://jpo.jelantik.com/privacy-policy",
+		},
+		{
+			Key:      "mobile_update",
+			Name:     "Update Aplikasi Mobile (Android & iOS)",
+			Subject:  "[Artacom] Pembaruan Aplikasi Portal Ajnusa Tersedia",
+			Title:    "Segera Update Aplikasi Portal Ajnusa",
+			Body:     "Yth. Pelanggan Setia,\n\nAplikasi Portal Ajnusa versi terbaru kini telah tersedia di Google Play Store dan Apple App Store dengan peningkatan performa, keamanan, serta kemudahan pengecekan tagihan dan Live Chat.\n\nSilakan perbarui aplikasi Anda sekarang untuk pengalaman terbaik.",
+			CTALabel: "Kunjungi Website Resmi",
+			CTAURL:   "https://www.ajnusa.com",
+		},
+		{
+			Key:     "custom",
+			Name:    "Pengumuman Custom",
+			Subject: "[Artacom] Informasi Layanan",
+			Title:   "Informasi Layanan Pelanggan",
+			Body:    "Yth. Pelanggan Setia,\n\n",
+		},
+	}
+	c.JSON(http.StatusOK, gin.H{"data": presets})
+}
+
+type SendEmailBroadcastRequest struct {
+	RecipientMode string   `json:"recipient_mode" binding:"required"` // "all", "selected", "custom"
+	PelangganIDs  []uint64 `json:"pelanggan_ids"`
+	CustomEmails  []string `json:"custom_emails"`
+	Subject       string   `json:"subject" binding:"required"`
+	Title         string   `json:"title" binding:"required"`
+	Body          string   `json:"body" binding:"required"`
+	CTALabel      string   `json:"cta_label"`
+	CTAURL        string   `json:"cta_url"`
+	IsHTML        bool     `json:"is_html"`
+}
+
+func (h *SystemHandler) SendEmailBroadcast(c *gin.Context) {
+	var req SendEmailBroadcastRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Subject, judul, pesan, dan mode penerima wajib diisi"})
+		return
+	}
+
+	cfg := config.GlobalConfig
+	if cfg == nil || strings.TrimSpace(cfg.SMTPHost) == "" || strings.TrimSpace(cfg.SMTPUser) == "" || strings.TrimSpace(cfg.SMTPPassword) == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Konfigurasi SMTP server (SMTP_HOST, SMTP_USER, SMTP_PASSWORD) belum diisi di environment server"})
+		return
+	}
+
+	db := database.GetDB()
+	if db == nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Database belum siap"})
+		return
+	}
+
+	emailSet := make(map[string]struct{})
+	addValidEmail := func(raw string) {
+		trimmed := strings.TrimSpace(strings.ToLower(raw))
+		if trimmed == "" {
+			return
+		}
+		if parsed, err := mail.ParseAddress(trimmed); err == nil && parsed.Address != "" {
+			emailSet[strings.ToLower(parsed.Address)] = struct{}{}
+		}
+	}
+
+	mode := strings.ToLower(strings.TrimSpace(req.RecipientMode))
+	switch mode {
+	case "all":
+		var dbEmails []string
+		if err := db.WithContext(c.Request.Context()).
+			Table("pelanggan").
+			Where("deleted_at IS NULL AND email IS NOT NULL AND email != ''").
+			Distinct("email").
+			Pluck("email", &dbEmails).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil daftar email pelanggan: " + err.Error()})
+			return
+		}
+		for _, e := range dbEmails {
+			addValidEmail(e)
+		}
+	case "selected":
+		if len(req.PelangganIDs) == 0 && len(req.CustomEmails) == 0 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Pilih minimal satu pelanggan atau masukkan email tujuan"})
+			return
+		}
+		if len(req.PelangganIDs) > 0 {
+			var dbEmails []string
+			if err := db.WithContext(c.Request.Context()).
+				Table("pelanggan").
+				Where("id IN ? AND deleted_at IS NULL AND email IS NOT NULL AND email != ''", req.PelangganIDs).
+				Distinct("email").
+				Pluck("email", &dbEmails).Error; err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil email pelanggan terpilih: " + err.Error()})
+				return
+			}
+			for _, e := range dbEmails {
+				addValidEmail(e)
+			}
+		}
+	case "custom":
+		if len(req.CustomEmails) == 0 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Masukkan minimal satu alamat email tujuan"})
+			return
+		}
+	default:
+		c.JSON(http.StatusBadRequest, gin.H{"error": "recipient_mode harus bernilai all, selected, atau custom"})
+		return
+	}
+
+	for _, ce := range req.CustomEmails {
+		addValidEmail(ce)
+	}
+
+	recipients := make([]string, 0, len(emailSet))
+	for e := range emailSet {
+		recipients = append(recipients, e)
+	}
+	if len(recipients) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Tidak ada alamat email valid yang ditemukan untuk dikirim"})
+		return
+	}
+
+	bodyHTML := req.Body
+	if !req.IsHTML {
+		bodyHTML = strings.ReplaceAll(html.EscapeString(strings.TrimSpace(req.Body)), "\n", "<br/>")
+	}
+
+	go mailer.SendBulkEmails(
+		cfg,
+		recipients,
+		strings.TrimSpace(req.Subject),
+		strings.TrimSpace(req.Title),
+		bodyHTML,
+		strings.TrimSpace(req.CTALabel),
+		strings.TrimSpace(req.CTAURL),
+	)
+
+	c.JSON(http.StatusOK, gin.H{
+		"message":         fmt.Sprintf("Email sedang dikirim ke %d penerima dari %s", len(recipients), cfg.SMTPUser),
+		"recipient_count": len(recipients),
 	})
 }
 

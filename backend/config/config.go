@@ -50,6 +50,11 @@ type Config struct {
 	AIProvider                      string
 	MLLocalURL                      string
 	FirebaseCredentialsPath         string
+	SMTPHost                        string
+	SMTPPort                        int
+	SMTPUser                        string
+	SMTPPassword                    string
+	SMTPFromName                    string
 }
 
 var GlobalConfig *Config
@@ -107,6 +112,11 @@ func LoadConfig() *Config {
 		AIProvider:                      getEnv("AI_PROVIDER", "9router"),
 		MLLocalURL:                      getEnv("ML_LOCAL_URL", "http://127.0.0.1:8001"),
 		FirebaseCredentialsPath:         getEnv("FIREBASE_CREDENTIALS_PATH", "config/firebase-service-account.json"),
+		SMTPHost:                        getEnv("SMTP_HOST", "mail.ajnusa.com"),
+		SMTPPort:                        getEnvAsInt("SMTP_PORT", 465),
+		SMTPUser:                        getEnv("SMTP_USER", "no-reply@ajnusa.com"),
+		SMTPPassword:                    getEnv("SMTP_PASSWORD", ""),
+		SMTPFromName:                    getEnv("SMTP_FROM_NAME", "Portal Ajnusa"),
 		
 		Menus: []string{
 			"Dashboard", "Pelanggan", "Langganan", "Teknis", "Paket", "Invoices", "Reports",
