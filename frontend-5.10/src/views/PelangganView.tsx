@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Download, Edit, Filter, Loader2, Plus, RefreshCw, Search, Trash2, Upload, X } from 'lucide-react'
+import { Download, Edit, Filter, Loader2, Mail, Plus, RefreshCw, Search, Trash2, Upload, X } from 'lucide-react'
 import apiClient from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
+import { EmailBroadcastPanel, type SimplePelangganOption } from '@/components/EmailBroadcastPanel'
 import emptySearch3d from '@/assets/empty-search-3d.png'
 import { DEFAULT_LOCATIONS, fetchActiveLocations } from '@/utils/locations'
 import { Badge } from '@/components/ui/badge'
@@ -333,6 +334,40 @@ export function PelangganView() {
   }
 
   const totalPages = Math.max(1, Math.ceil(totalCount / limit))
+  const [emailModalOpen, setEmailModalOpen] = useState(false)
+  const [selectedForEmail, setSelectedForEmail] = useState<SimplePelangganOption[]>([])
+
+  const emailEligibleOnPage = useMemo(
+    () => list.filter((p) => p.email && p.email.trim() !== ''),
+    [list]
+  )
+  const allOnPageSelected =
+    emailEligibleOnPage.length > 0 &&
+    emailEligibleOnPage.every((p) => selectedForEmail.some((s) => s.id === p.id))
+
+  const toggleSelectAllOnPage = () => {
+    if (allOnPageSelected) {
+      const pageIds = new Set(emailEligibleOnPage.map((p) => p.id))
+      setSelectedForEmail((prev) => prev.filter((s) => !pageIds.has(s.id)))
+    } else {
+      setSelectedForEmail((prev) => {
+        const existing = new Set(prev.map((s) => s.id))
+        const additions = emailEligibleOnPage
+          .filter((p) => !existing.has(p.id))
+          .map((p) => ({ id: p.id, nama: p.nama, email: p.email }))
+        return [...prev, ...additions]
+      })
+    }
+  }
+
+  const toggleEmailRow = (p: { id: number; nama: string; email?: string | null }) => {
+    if (!p.email || !p.email.trim()) return
+    setSelectedForEmail((prev) =>
+      prev.some((s) => s.id === p.id)
+        ? prev.filter((s) => s.id !== p.id)
+        : [...prev, { id: p.id, nama: p.nama, email: p.email }]
+    )
+  }
 
   return (
     <div className="p-4 md:p-6 space-y-5">
@@ -351,6 +386,10 @@ export function PelangganView() {
               Import
             </Button>
           )}
+          <Button variant="outline" size="sm" onClick={() => setEmailModalOpen(true)}>
+            <Mail className="mr-1.5 h-4 w-4" />
+            Kirim Email{selectedForEmail.length > 0 ? ` (${selectedForEmail.length})` : ''}
+          </Button>
           <Button variant="outline" size="sm" onClick={() => void handleExport('csv')}>
             <Download className="mr-1.5 h-4 w-4" />
             Export CSV
@@ -509,6 +548,15 @@ export function PelangganView() {
               <Table>
                 <TableHeader className="bg-muted/40">
                   <TableRow>
+                    <TableHead className="w-10 px-3 py-3">
+                      <input
+                        type="checkbox"
+                        checked={allOnPageSelected}
+                        onChange={toggleSelectAllOnPage}
+                        title="Pilih semua pelanggan beremail di halaman ini"
+                        className="accent-primary"
+                      />
+                    </TableHead>
                     <TableHead className="w-14 px-4 py-3 text-xs uppercase tracking-wide">No</TableHead>
                     <TableHead className="px-4 py-3 text-xs uppercase tracking-wide whitespace-nowrap">Customer ID</TableHead>
                     <TableHead className="px-4 py-3 text-xs uppercase tracking-wide whitespace-nowrap">Pelanggan</TableHead>
@@ -528,6 +576,16 @@ export function PelangganView() {
                 <TableBody>
                   {list.map((p, index) => (
                     <TableRow key={p.id}>
+                      <TableCell className="px-3 py-3.5">
+                        <input
+                          type="checkbox"
+                          disabled={!p.email || !p.email.trim()}
+                          checked={selectedForEmail.some((s) => s.id === p.id)}
+                          onChange={() => toggleEmailRow(p)}
+                          title={p.email ? `Pilih ${p.nama}` : 'Pelanggan belum memiliki email'}
+                          className="accent-primary disabled:opacity-30"
+                        />
+                      </TableCell>
                       <TableCell className="px-4 py-3.5 text-xs text-muted-foreground">
                         {(page - 1) * limit + index + 1}
                       </TableCell>
@@ -899,6 +957,29 @@ export function PelangganView() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Email Broadcast Dialog */}
+      <Dialog open={emailModalOpen} onOpenChange={setEmailModalOpen}>
+        <DialogContent className="sm:max-w-5xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Mail className="h-5 w-5 text-primary" />
+              Kirim Email Pemberitahuan Pelanggan
+            </DialogTitle>
+            <DialogDescription>
+              Kirim email resmi dari Portal Ajnusa (no-reply@ajnusa.com) ke pelanggan terpilih, semua pelanggan, atau alamat custom.
+            </DialogDescription>
+          </DialogHeader>
+          <EmailBroadcastPanel
+            initialPelanggan={selectedForEmail}
+            onSuccess={(msg) => {
+              setFeedback({ type: 'success', text: msg })
+              setEmailModalOpen(false)
+            }}
+            onError={(msg) => setFeedback({ type: 'error', text: msg })}
+          />
         </DialogContent>
       </Dialog>
 

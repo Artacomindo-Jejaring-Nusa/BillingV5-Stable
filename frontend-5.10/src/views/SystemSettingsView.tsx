@@ -6,6 +6,7 @@ import {
   Clock,
   History,
   Loader2,
+  Mail,
   MapPin,
   MessageSquareText,
   PauseCircle,
@@ -24,6 +25,7 @@ import {
 } from 'lucide-react'
 import apiClient from '@/services/api'
 import { useSettingsStore } from '@/stores/settings'
+import { EmailBroadcastPanel } from '@/components/EmailBroadcastPanel'
 import {
   fetchAllLocations,
   LOCATIONS_SETTING_KEY,
@@ -94,7 +96,7 @@ export function SystemSettingsView() {
   const maintenanceMode = useSettingsStore((s) => s.maintenanceMode)
   const fetchMaintenanceStatus = useSettingsStore((s) => s.fetchMaintenanceStatus)
 
-  const [activeTab, setActiveTab] = useState<'maintenance' | 'scheduler' | 'templates' | 'locations' | 'mobile-update'>('maintenance')
+  const [activeTab, setActiveTab] = useState<'maintenance' | 'scheduler' | 'templates' | 'locations' | 'mobile-update' | 'email-broadcast'>('maintenance')
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
   // Maintenance state
@@ -586,10 +588,10 @@ export function SystemSettingsView() {
       {/* Main Operational Tabs */}
       <Tabs
         value={activeTab}
-        onValueChange={(v) => setActiveTab(v as 'maintenance' | 'scheduler' | 'templates' | 'locations' | 'mobile-update')}
+        onValueChange={(v) => setActiveTab(v as 'maintenance' | 'scheduler' | 'templates' | 'locations' | 'mobile-update' | 'email-broadcast')}
         className="space-y-4"
       >
-        <TabsList className="grid w-full sm:w-auto sm:inline-grid grid-cols-2 sm:grid-cols-5 h-auto p-1">
+        <TabsList className="grid w-full sm:w-auto sm:inline-grid grid-cols-2 sm:grid-cols-6 h-auto p-1">
           <TabsTrigger value="maintenance" className="gap-2 py-2 px-3.5 text-xs sm:text-sm">
             <Wrench className="h-4 w-4 shrink-0" />
             <span className="truncate">Maintenance</span>
@@ -621,6 +623,10 @@ export function SystemSettingsView() {
           <TabsTrigger value="mobile-update" className="gap-2 py-2 px-3.5 text-xs sm:text-sm">
             <Smartphone className="h-4 w-4 shrink-0" />
             <span className="truncate">Update Mobile</span>
+          </TabsTrigger>
+          <TabsTrigger value="email-broadcast" className="gap-2 py-2 px-3.5 text-xs sm:text-sm">
+            <Mail className="h-4 w-4 shrink-0" />
+            <span className="truncate">Email Broadcast</span>
           </TabsTrigger>
         </TabsList>
 
@@ -1279,6 +1285,14 @@ export function SystemSettingsView() {
               </CardContent>
             </Card>
           </div>
+        </TabsContent>
+
+        {/* ================= TAB 6: EMAIL BROADCAST ================= */}
+        <TabsContent value="email-broadcast" className="space-y-4">
+          <EmailBroadcastPanel
+            onSuccess={(msg) => showFeedback(msg, 'success')}
+            onError={(msg) => showFeedback(msg, 'error')}
+          />
         </TabsContent>
       </Tabs>
 
