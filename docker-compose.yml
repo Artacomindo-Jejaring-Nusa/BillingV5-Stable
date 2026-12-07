@@ -161,7 +161,7 @@ services:
 
   frontend:
     build:
-      context: ./frontend
+      context: ./frontend-5.10
       dockerfile: Dockerfile
       args:
         - VITE_API_BASE_URL=/api/v1
