@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Download, Edit, Filter, Loader2, Mail, Plus, RefreshCw, Search, Trash2, Upload, X } from 'lucide-react'
+import { Download, Edit, Eye, Filter, Loader2, Mail, Plus, RefreshCw, Search, Trash2, Upload, X } from 'lucide-react'
 import apiClient from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { EmailBroadcastPanel, type SimplePelangganOption } from '@/components/EmailBroadcastPanel'
@@ -103,6 +103,7 @@ export function PelangganView() {
   const [formError, setFormError] = useState('')
 
   const [deleteTarget, setDeleteTarget] = useState<PelangganItem | null>(null)
+  const [viewTarget, setViewTarget] = useState<PelangganItem | null>(null)
   const [importOpen, setImportOpen] = useState(false)
   const [importFile, setImportFile] = useState<File | null>(null)
   const [importing, setImporting] = useState(false)
@@ -626,6 +627,9 @@ export function PelangganView() {
                       </TableCell>
                       <TableCell className="px-3 py-3 align-top text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-0.5">
+                          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setViewTarget(p)} title="Lihat Detail">
+                            <Eye className="h-3.5 w-3.5" />
+                          </Button>
                           {canEdit && (
                             <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openEdit(p)} title="Edit">
                               <Edit className="h-3.5 w-3.5" />
@@ -989,6 +993,88 @@ export function PelangganView() {
             }}
             onError={(msg) => setFeedback({ type: 'error', text: msg })}
           />
+        </DialogContent>
+      </Dialog>
+
+      {/* Detail Pelanggan Dialog */}
+      <Dialog open={!!viewTarget} onOpenChange={(o) => !o && setViewTarget(null)}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{viewTarget?.nama}</DialogTitle>
+            <DialogDescription>
+              Customer ID: <span className="font-mono">{viewTarget?.customer_id || '-'}</span>
+            </DialogDescription>
+          </DialogHeader>
+          {viewTarget && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm py-2">
+              <div>
+                <div className="text-xs text-muted-foreground">No. KTP</div>
+                <div className="font-mono font-medium">{viewTarget.no_ktp || '-'}</div>
+              </div>
+              <div>
+                <div className="text-xs text-muted-foreground">No. Telepon</div>
+                <div className="font-medium">{viewTarget.no_telp || '-'}</div>
+              </div>
+              <div className="sm:col-span-2">
+                <div className="text-xs text-muted-foreground">Email</div>
+                <div className="font-medium break-all">{viewTarget.email || '-'}</div>
+              </div>
+              <div>
+                <div className="text-xs text-muted-foreground">Layanan</div>
+                <div className="font-medium">{viewTarget.layanan || '-'}</div>
+              </div>
+              <div>
+                <div className="text-xs text-muted-foreground">Brand</div>
+                <div className="mt-0.5">
+                  <Badge variant="outline" className="text-xs">
+                    {viewTarget.harga_layanan?.brand || getBrandName(viewTarget.id_brand)}
+                  </Badge>
+                </div>
+              </div>
+              <div>
+                <div className="text-xs text-muted-foreground">Tanggal Instalasi</div>
+                <div className="font-medium">
+                  {viewTarget.tgl_instalasi
+                    ? new Date(viewTarget.tgl_instalasi).toLocaleDateString('id-ID', {
+                        day: '2-digit',
+                        month: 'long',
+                        year: 'numeric',
+                      })
+                    : '-'}
+                </div>
+              </div>
+              <div>
+                <div className="text-xs text-muted-foreground">Blok / Unit</div>
+                <div className="font-medium">
+                  Blok {viewTarget.blok || '-'} • Unit {viewTarget.unit || '-'}
+                </div>
+              </div>
+              <div className="sm:col-span-2">
+                <div className="text-xs text-muted-foreground">Alamat</div>
+                <div className="font-medium">{viewTarget.alamat || '-'}</div>
+              </div>
+              <div className="sm:col-span-2">
+                <div className="text-xs text-muted-foreground">Alamat Tambahan</div>
+                <div className="font-medium">{viewTarget.alamat_custom || '-'}</div>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            {canEdit && viewTarget && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  const target = viewTarget
+                  setViewTarget(null)
+                  openEdit(target)
+                }}
+              >
+                <Edit className="h-4 w-4 mr-1.5" />
+                Edit
+              </Button>
+            )}
+            <Button onClick={() => setViewTarget(null)}>Tutup</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
