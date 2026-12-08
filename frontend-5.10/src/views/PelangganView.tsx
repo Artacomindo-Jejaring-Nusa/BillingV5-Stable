@@ -548,7 +548,7 @@ export function PelangganView() {
               <Table>
                 <TableHeader className="bg-muted/40">
                   <TableRow>
-                    <TableHead className="w-10 px-3 py-3">
+                    <TableHead className="w-9 px-2.5 py-3">
                       <input
                         type="checkbox"
                         checked={allOnPageSelected}
@@ -557,83 +557,92 @@ export function PelangganView() {
                         className="accent-primary"
                       />
                     </TableHead>
-                    <TableHead className="w-14 px-4 py-3 text-xs uppercase tracking-wide">No</TableHead>
-                    <TableHead className="px-4 py-3 text-xs uppercase tracking-wide whitespace-nowrap">Customer ID</TableHead>
-                    <TableHead className="px-4 py-3 text-xs uppercase tracking-wide whitespace-nowrap">Pelanggan</TableHead>
-                    <TableHead className="px-4 py-3 text-xs uppercase tracking-wide whitespace-nowrap">No. KTP</TableHead>
-                    <TableHead className="px-4 py-3 text-xs uppercase tracking-wide whitespace-nowrap">Email</TableHead>
-                    <TableHead className="px-4 py-3 text-xs uppercase tracking-wide whitespace-nowrap">Alamat</TableHead>
-                    <TableHead className="px-4 py-3 text-xs uppercase tracking-wide whitespace-nowrap">Alamat Tambahan</TableHead>
-                    <TableHead className="px-4 py-3 text-xs uppercase tracking-wide whitespace-nowrap">Blok</TableHead>
-                    <TableHead className="px-4 py-3 text-xs uppercase tracking-wide whitespace-nowrap">Unit</TableHead>
-                    <TableHead className="px-4 py-3 text-xs uppercase tracking-wide whitespace-nowrap">No. Telepon</TableHead>
-                    <TableHead className="px-4 py-3 text-xs uppercase tracking-wide whitespace-nowrap">Layanan</TableHead>
-                    <TableHead className="px-4 py-3 text-xs uppercase tracking-wide whitespace-nowrap">Brand</TableHead>
-                    <TableHead className="px-4 py-3 text-xs uppercase tracking-wide whitespace-nowrap">Tgl Instalasi</TableHead>
-                    <TableHead className="px-4 py-3 text-xs uppercase tracking-wide text-right whitespace-nowrap">Aksi</TableHead>
+                    <TableHead className="w-10 px-2 py-3 text-xs uppercase tracking-wide">No</TableHead>
+                    <TableHead className="px-3 py-3 text-xs uppercase tracking-wide">Pelanggan</TableHead>
+                    <TableHead className="px-3 py-3 text-xs uppercase tracking-wide">Kontak</TableHead>
+                    <TableHead className="px-3 py-3 text-xs uppercase tracking-wide">Alamat</TableHead>
+                    <TableHead className="px-3 py-3 text-xs uppercase tracking-wide">Layanan &amp; Brand</TableHead>
+                    <TableHead className="px-3 py-3 text-xs uppercase tracking-wide text-right">Aksi</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {list.map((p, index) => (
                     <TableRow key={p.id}>
-                      <TableCell className="px-3 py-3.5">
+                      <TableCell className="px-2.5 py-3 align-top">
                         <input
                           type="checkbox"
                           disabled={!p.email || !p.email.trim()}
                           checked={selectedForEmail.some((s) => s.id === p.id)}
                           onChange={() => toggleEmailRow(p)}
                           title={p.email ? `Pilih ${p.nama}` : 'Pelanggan belum memiliki email'}
-                          className="accent-primary disabled:opacity-30"
+                          className="accent-primary disabled:opacity-30 mt-0.5"
                         />
                       </TableCell>
-                      <TableCell className="px-4 py-3.5 text-xs text-muted-foreground">
+                      <TableCell className="px-2 py-3 align-top text-xs text-muted-foreground">
                         {(page - 1) * limit + index + 1}
                       </TableCell>
-                      <TableCell className="px-4 py-3.5 font-mono font-semibold text-xs whitespace-nowrap">
-                        {p.customer_id || '-'}
+                      <TableCell className="px-3 py-3 align-top">
+                        <div className="font-medium text-sm leading-tight">{p.nama}</div>
+                        <div className="text-[11px] font-mono text-muted-foreground mt-0.5">
+                          {p.customer_id || '-'} • KTP: {p.no_ktp || '-'}
+                        </div>
                       </TableCell>
-                      <TableCell className="px-4 py-3.5 font-medium whitespace-nowrap">{p.nama}</TableCell>
-                      <TableCell className="px-4 py-3.5 font-mono text-xs whitespace-nowrap">{p.no_ktp || '-'}</TableCell>
-                      <TableCell className="px-4 py-3.5 text-xs whitespace-nowrap">{p.email || '-'}</TableCell>
-                      <TableCell className="px-4 py-3.5 text-xs whitespace-nowrap">{p.alamat || '-'}</TableCell>
-                      <TableCell className="px-4 py-3.5 text-xs max-w-[220px] truncate" title={p.alamat_custom || ''}>
-                        {p.alamat_custom || '-'}
+                      <TableCell className="px-3 py-3 align-top">
+                        <div className="text-xs font-medium">{p.no_telp || '-'}</div>
+                        <div className="text-[11px] text-muted-foreground truncate max-w-[190px]" title={p.email || ''}>
+                          {p.email || '-'}
+                        </div>
                       </TableCell>
-                      <TableCell className="px-4 py-3.5 text-xs whitespace-nowrap">{p.blok || '-'}</TableCell>
-                      <TableCell className="px-4 py-3.5 text-xs whitespace-nowrap">{p.unit || '-'}</TableCell>
-                      <TableCell className="px-4 py-3.5 text-xs whitespace-nowrap">{p.no_telp || '-'}</TableCell>
-                      <TableCell className="px-4 py-3.5 text-xs whitespace-nowrap">{p.layanan || '-'}</TableCell>
-                      <TableCell className="px-4 py-3.5 whitespace-nowrap">
-                        <Badge variant="outline" className="text-xs">
-                          {p.harga_layanan?.brand || getBrandName(p.id_brand)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="px-4 py-3.5 text-xs whitespace-nowrap">
-                        {p.tgl_instalasi
-                          ? new Date(p.tgl_instalasi).toLocaleDateString('id-ID', {
-                              day: '2-digit',
-                              month: 'short',
-                              year: 'numeric',
-                            })
-                          : '-'}
-                      </TableCell>
-                      <TableCell className="px-4 py-3.5 text-right whitespace-nowrap">
-                        {canEdit && (
-                          <Button size="icon" variant="ghost" onClick={() => openEdit(p)} title="Edit">
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                        )}
-                        {canDelete && (
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="text-destructive hover:text-destructive"
-                            onClick={() => setDeleteTarget(p)}
-                            title="Hapus"
+                      <TableCell className="px-3 py-3 align-top max-w-[280px]">
+                        <div className="text-xs font-medium">{p.alamat || '-'}</div>
+                        {p.alamat_custom && (
+                          <div
+                            className="text-[11px] text-muted-foreground line-clamp-2 mt-0.5"
+                            title={p.alamat_custom}
                           >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                            {p.alamat_custom}
+                          </div>
                         )}
+                        <div className="text-[11px] text-muted-foreground mt-0.5">
+                          Blok {p.blok || '-'} • Unit {p.unit || '-'}
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-3 py-3 align-top">
+                        <div className="text-xs font-medium">{p.layanan || '-'}</div>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                          <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+                            {p.harga_layanan?.brand || getBrandName(p.id_brand)}
+                          </Badge>
+                          <span className="text-[11px] text-muted-foreground">
+                            {p.tgl_instalasi
+                              ? new Date(p.tgl_instalasi).toLocaleDateString('id-ID', {
+                                  day: '2-digit',
+                                  month: 'short',
+                                  year: 'numeric',
+                                })
+                              : '-'}
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-3 py-3 align-top text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-0.5">
+                          {canEdit && (
+                            <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openEdit(p)} title="Edit">
+                              <Edit className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+                          {canDelete && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-7 w-7 text-destructive hover:text-destructive"
+                              onClick={() => setDeleteTarget(p)}
+                              title="Hapus"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}

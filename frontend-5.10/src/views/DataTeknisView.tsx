@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import {
   Activity,
   ChevronDown,
@@ -75,12 +75,14 @@ export interface DataTeknisItem {
     id: number
     nama: string
     alamat?: string
+    layanan?: string
   }
 }
 
 interface SelectOption {
   id: number
   nama: string
+  layanan?: string
 }
 
 const MIKROTIK_VLAN_INFO = [
@@ -198,6 +200,9 @@ export function DataTeknisView() {
   const [ipCheckMsg, setIpCheckMsg] = useState('')
   const [availableIps, setAvailableIps] = useState<string[]>([])
   const [profileSearch, setProfileSearch] = useState('')
+  const [liveProfiles, setLiveProfiles] = useState<Array<{ profile_name: string; usage_count: number }>>([])
+  const [profilesLoading, setProfilesLoading] = useState(false)
+  const paketLayananRef = useRef<Array<{ id: number; nama_paket: string }>>([])
 
   const [deleteTarget, setDeleteTarget] = useState<DataTeknisItem | null>(null)
   const [importOpen, setImportOpen] = useState(false)
@@ -275,6 +280,57 @@ export function DataTeknisView() {
     void fetchDataTeknis()
   }, [fetchDataTeknis])
 
+  const fetchLiveProfiles = useCallback(
+    async (pelangganId: number, serverId: number, layananHint?: string) => {
+      if (!pelangganId || !serverId) {
+        setLiveProfiles([])
+        return
+      }
+      setProfilesLoading(true)
+      try {
+        let layanan =
+          layananHint ||
+          unconfiguredPelanggan.find((p) => p.id === pelangganId)?.layanan ||
+          ''
+        if (!layanan) {
+          const pelRes = await apiClient.get(`/data_teknis/pelanggan-detail/${pelangganId}`)
+          const pelDetail = pelRes.data?.data ?? pelRes.data
+          layanan = pelDetail?.layanan || ''
+        }
+        if (!layanan) {
+          setLiveProfiles([])
+          return
+        }
+        if (paketLayananRef.current.length === 0) {
+          const pktRes = await apiClient.get('/paket_layanan')
+          const rawPkt = Array.isArray(pktRes.data) ? pktRes.data : pktRes.data?.data || []
+          paketLayananRef.current = rawPkt
+        }
+        const cleanLayanan = layanan.trim().toLowerCase()
+        const paket =
+          paketLayananRef.current.find((p) => p.nama_paket?.trim().toLowerCase() === cleanLayanan) ||
+          paketLayananRef.current.find(
+            (p) =>
+              cleanLayanan.includes(p.nama_paket?.trim().toLowerCase()) ||
+              p.nama_paket?.trim().toLowerCase().includes(cleanLayanan)
+          )
+        if (!paket) {
+          setLiveProfiles([])
+          return
+        }
+        const res = await apiClient.get(
+          `/data_teknis/available-profiles/${paket.id}/${pelangganId}?mikrotik_server_id=${serverId}`
+        )
+        setLiveProfiles(Array.isArray(res.data) ? res.data : [])
+      } catch {
+        setLiveProfiles([])
+      } finally {
+        setProfilesLoading(false)
+      }
+    },
+    [unconfiguredPelanggan]
+  )
+
   const openCreate = async () => {
     setEditingId(null)
     setForm(emptyForm())
@@ -283,6 +339,8 @@ export function DataTeknisView() {
     setShowPassword(false)
     setFormError('')
     setIpCheckMsg('')
+    setLiveProfiles([])
+    setProfileSearch('')
     setFormOpen(true)
     try {
       const res = await apiClient.get('/data_teknis/unconfigured-pelanggan')
@@ -302,10 +360,14 @@ export function DataTeknisView() {
     setFormError('')
     setIpCheckMsg('')
     setAvailableIps([])
+    setLiveProfiles([])
     setProfileSearch('')
     setFormOpen(true)
     if (item.mikrotik_server_id) {
       void fetchServerIpInfo(item.mikrotik_server_id, false)
+    }
+    if (item.pelanggan_id && item.mikrotik_server_id) {
+      void fetchLiveProfiles(item.pelanggan_id, item.mikrotik_server_id, item.pelanggan?.layanan)
     }
   }
 
@@ -326,9 +388,13 @@ export function DataTeknisView() {
     const serverId = Number(serverIdStr)
     setForm((prev) => ({ ...prev, mikrotik_server_id: serverId }))
     if (serverId) {
-      await fetchServerIpInfo(serverId, !editingId)
+      await Promise.all([
+        fetchServerIpInfo(serverId, !editingId),
+        form.pelanggan_id ? fetchLiveProfiles(form.pelanggan_id, serverId, form.pelanggan?.layanan) : Promise.resolve(),
+      ])
     } else {
       setAvailableIps([])
+      setLiveProfiles([])
     }
   }
 
@@ -1121,7 +1187,11 @@ export function DataTeknisView() {
                         value={form.pelanggan_id ? String(form.pelanggan_id) : ''}
                         onValueChange={(v) => {
                           setFormError('')
-                          setForm({ ...form, pelanggan_id: Number(v) })
+                          const pelId = Number(v)
+                          setForm((prev) => ({ ...prev, pelanggan_id: pelId }))
+                          if (form.mikrotik_server_id) {
+                            void fetchLiveProfiles(pelId, form.mikrotik_server_id)
+                          }
                         }}
                       >
                         <SelectTrigger className="w-full">
@@ -1245,7 +1315,11 @@ export function DataTeknisView() {
                       onValueChange={(v) => setForm({ ...form, profile_pppoe: v })}
                     >
                       <SelectTrigger id="profile_pppoe" className="w-full">
-                        <SelectValue placeholder="Pilih Profile PPPoE" />
+                        <SelectValue
+                          placeholder={
+                            profilesLoading ? 'Memuat profile dari Mikrotik...' : 'Pilih Profile PPPoE'
+                          }
+                        />
                       </SelectTrigger>
                       <SelectContent>
                         <div className="p-1.5 sticky top-0 bg-popover z-10">
@@ -1257,18 +1331,42 @@ export function DataTeknisView() {
                             className="h-8 text-xs"
                           />
                         </div>
-                        {Array.from(
-                          new Set([
-                            ...(form.profile_pppoe ? [form.profile_pppoe] : []),
-                            ...profileOptions,
-                          ])
-                        )
-                          .filter((p) => p.toLowerCase().includes(profileSearch.toLowerCase()))
-                          .map((prof) => (
-                            <SelectItem key={prof} value={prof}>
-                              {prof}
-                            </SelectItem>
-                          ))}
+                        {profilesLoading ? (
+                          <div className="px-2 py-3 text-xs text-muted-foreground text-center">
+                            Memuat profile dari Mikrotik...
+                          </div>
+                        ) : (
+                          (() => {
+                            const items = [...liveProfiles]
+                            if (
+                              form.profile_pppoe &&
+                              !items.some((p) => p.profile_name === form.profile_pppoe)
+                            ) {
+                              items.unshift({ profile_name: form.profile_pppoe, usage_count: -1 })
+                            }
+                            const filtered = items.filter((p) =>
+                              p.profile_name.toLowerCase().includes(profileSearch.toLowerCase())
+                            )
+                            if (filtered.length === 0) {
+                              return (
+                                <div className="px-2 py-3 text-xs text-muted-foreground text-center">
+                                  {!form.pelanggan_id
+                                    ? 'Pilih Pelanggan terlebih dahulu'
+                                    : !form.mikrotik_server_id
+                                      ? 'Pilih Mikrotik Server terlebih dahulu'
+                                      : 'Tidak ada profile tersedia untuk paket ini'}
+                                </div>
+                              )
+                            }
+                            return filtered.map((prof) => (
+                              <SelectItem key={prof.profile_name} value={prof.profile_name}>
+                                {prof.usage_count >= 0
+                                  ? `${prof.profile_name} (${prof.usage_count} user)`
+                                  : prof.profile_name}
+                              </SelectItem>
+                            ))
+                          })()
+                        )}
                       </SelectContent>
                     </Select>
                   </div>
