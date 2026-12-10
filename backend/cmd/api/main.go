@@ -239,6 +239,7 @@ func main() {
 
 	router := gin.Default()
 	router.Use(otelgin.Middleware("billing-backend"))
+	router.Use(middleware.Gzip())
 
 	// Set global DB in gin context
 	router.Use(func(c *gin.Context) {
@@ -469,8 +470,11 @@ func main() {
 	if port == "" { port = "8000" }
 
 	srv := &http.Server{
-		Addr:    ":" + port,
-		Handler: router,
+		Addr:              ":" + port,
+		Handler:           router,
+		ReadHeaderTimeout: 15 * time.Second,
+		IdleTimeout:       120 * time.Second,
+		// No WriteTimeout: WebSocket chat and realtime notifications stay open.
 	}
 
 	go func() {

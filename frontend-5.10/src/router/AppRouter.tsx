@@ -1,43 +1,44 @@
-import { useEffect } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { BrowserRouter, HashRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { setApiNavigateHandler } from '@/services/api'
 import { GuestRoute, HomeRedirect, PermissionRoute, ProtectedRoute } from './guards'
 import { PlaceholderPage } from '@/components/PlaceholderPage'
 import { DefaultLayout } from '@/layouts/DefaultLayout'
-import { LoginView } from '@/views/LoginView'
 import { NotFoundView } from '@/views/NotFoundView'
 import { NetworkErrorView } from '@/views/NetworkErrorView'
-import { PrivacyPolicyView } from '@/views/PrivacyPolicyView'
-import { DashboardView } from '@/views/DashboardView'
-import { DashboardPelangganView } from '@/views/DashboardPelangganView'
-import { RevenueReportView } from '@/views/RevenueReportView'
-import { TVMonitoringView } from '@/views/TVMonitoringView'
-import { PelangganView } from '@/views/PelangganView'
-import { DataTeknisView } from '@/views/DataTeknisView'
-import { LanggananView } from '@/views/LanggananView'
-import { HargaLayananView } from '@/views/HargaLayananView'
-import { InvoicesView } from '@/views/InvoicesView'
-import { DiskonView } from '@/views/DiskonView'
-import { CalculatorView } from '@/views/CalculatorView'
-import { KalkulatorDiskonView } from '@/views/KalkulatorDiskonView'
-import { SKView } from '@/views/SKView'
-import { TopologyView } from '@/views/TopologyView'
-import { SKManagementView } from '@/views/SKManagementView'
-import { SystemSettingsView } from '@/views/SystemSettingsView'
-import { ApiKeysView } from '@/views/ApiKeysView'
-import { GlobalSearchResultsView } from '@/views/GlobalSearchResultsView'
-import { CustomerChatView } from '@/views/CustomerChatView'
-import { TroubleTicketView } from '@/views/TroubleTicketView'
-import { TroubleTicketActionView } from '@/views/TroubleTicketActionView'
-import { TroubleTicketReportView } from '@/views/TroubleTicketReportView'
-import { MikrotikView } from '@/views/MikrotikView'
-import { OLTView } from '@/views/OLTView'
-import { ODPView } from '@/views/ODPView'
-import { InventoryView } from '@/views/InventoryView'
-import { UsersView } from '@/views/UsersView'
-import { RolesView } from '@/views/RolesView'
-import { PermissionsView } from '@/views/PermissionsView'
-import { ActivityLogView } from '@/views/ActivityLogView'
+
+const LoginView = lazy(() => import('@/views/LoginView').then((m) => ({ default: m.LoginView })))
+const PrivacyPolicyView = lazy(() => import('@/views/PrivacyPolicyView').then((m) => ({ default: m.PrivacyPolicyView })))
+const DashboardView = lazy(() => import('@/views/DashboardView').then((m) => ({ default: m.DashboardView })))
+const DashboardPelangganView = lazy(() => import('@/views/DashboardPelangganView').then((m) => ({ default: m.DashboardPelangganView })))
+const RevenueReportView = lazy(() => import('@/views/RevenueReportView').then((m) => ({ default: m.RevenueReportView })))
+const TVMonitoringView = lazy(() => import('@/views/TVMonitoringView').then((m) => ({ default: m.TVMonitoringView })))
+const PelangganView = lazy(() => import('@/views/PelangganView').then((m) => ({ default: m.PelangganView })))
+const DataTeknisView = lazy(() => import('@/views/DataTeknisView').then((m) => ({ default: m.DataTeknisView })))
+const LanggananView = lazy(() => import('@/views/LanggananView').then((m) => ({ default: m.LanggananView })))
+const HargaLayananView = lazy(() => import('@/views/HargaLayananView').then((m) => ({ default: m.HargaLayananView })))
+const InvoicesView = lazy(() => import('@/views/InvoicesView').then((m) => ({ default: m.InvoicesView })))
+const DiskonView = lazy(() => import('@/views/DiskonView').then((m) => ({ default: m.DiskonView })))
+const CalculatorView = lazy(() => import('@/views/CalculatorView').then((m) => ({ default: m.CalculatorView })))
+const KalkulatorDiskonView = lazy(() => import('@/views/KalkulatorDiskonView').then((m) => ({ default: m.KalkulatorDiskonView })))
+const SKView = lazy(() => import('@/views/SKView').then((m) => ({ default: m.SKView })))
+const TopologyView = lazy(() => import('@/views/TopologyView').then((m) => ({ default: m.TopologyView })))
+const SKManagementView = lazy(() => import('@/views/SKManagementView').then((m) => ({ default: m.SKManagementView })))
+const SystemSettingsView = lazy(() => import('@/views/SystemSettingsView').then((m) => ({ default: m.SystemSettingsView })))
+const ApiKeysView = lazy(() => import('@/views/ApiKeysView').then((m) => ({ default: m.ApiKeysView })))
+const GlobalSearchResultsView = lazy(() => import('@/views/GlobalSearchResultsView').then((m) => ({ default: m.GlobalSearchResultsView })))
+const CustomerChatView = lazy(() => import('@/views/CustomerChatView').then((m) => ({ default: m.CustomerChatView })))
+const TroubleTicketView = lazy(() => import('@/views/TroubleTicketView').then((m) => ({ default: m.TroubleTicketView })))
+const TroubleTicketActionView = lazy(() => import('@/views/TroubleTicketActionView').then((m) => ({ default: m.TroubleTicketActionView })))
+const TroubleTicketReportView = lazy(() => import('@/views/TroubleTicketReportView').then((m) => ({ default: m.TroubleTicketReportView })))
+const MikrotikView = lazy(() => import('@/views/MikrotikView').then((m) => ({ default: m.MikrotikView })))
+const OLTView = lazy(() => import('@/views/OLTView').then((m) => ({ default: m.OLTView })))
+const ODPView = lazy(() => import('@/views/ODPView').then((m) => ({ default: m.ODPView })))
+const InventoryView = lazy(() => import('@/views/InventoryView').then((m) => ({ default: m.InventoryView })))
+const UsersView = lazy(() => import('@/views/UsersView').then((m) => ({ default: m.UsersView })))
+const RolesView = lazy(() => import('@/views/RolesView').then((m) => ({ default: m.RolesView })))
+const PermissionsView = lazy(() => import('@/views/PermissionsView').then((m) => ({ default: m.PermissionsView })))
+const ActivityLogView = lazy(() => import('@/views/ActivityLogView').then((m) => ({ default: m.ActivityLogView })))
 
 function ApiNavigationBinder() {
   const navigate = useNavigate()
@@ -51,7 +52,8 @@ function AppRoutes() {
   return (
     <>
       <ApiNavigationBinder />
-      <Routes>
+      <Suspense fallback={<div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Memuat…</div>}>
+        <Routes>
         <Route element={<ProtectedRoute />}>
           <Route element={<DefaultLayout />}>
           <Route path="/" element={<HomeRedirect />} />
@@ -221,6 +223,7 @@ function AppRoutes() {
         <Route path="/404" element={<NotFoundView />} />
         <Route path="*" element={<NotFoundView />} />
       </Routes>
+      </Suspense>
     </>
   )
 }

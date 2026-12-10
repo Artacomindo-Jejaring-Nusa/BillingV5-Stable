@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   AlertTriangle,
@@ -762,7 +762,15 @@ export function DefaultLayout() {
           {/* Page Content */}
           <main className="flex-1 bg-muted/30">
             <ErrorBoundary>
-              <Outlet />
+              <Suspense
+                fallback={
+                  <div className="flex min-h-[60vh] items-center justify-center text-sm text-muted-foreground">
+                    Memuat halaman…
+                  </div>
+                }
+              >
+                <Outlet />
+              </Suspense>
             </ErrorBoundary>
           </main>
 
