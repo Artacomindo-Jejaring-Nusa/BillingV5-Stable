@@ -80,10 +80,25 @@ interface LanggananOption {
   pelanggan_id: number
   nama_pelanggan?: string
   nama_paket?: string
+  id_brand?: string
+  alamat?: string
+  no_telp?: string
+  harga?: number
+  harga_final?: number | null
+  status?: string
   pelanggan?: {
     nama: string
     alamat?: string
   }
+}
+
+interface DataTeknisInfo {
+  id_pelanggan?: string
+  password_pppoe?: string
+  profile_pppoe?: string | null
+  ip_pelanggan?: string | null
+  id_vlan?: string | null
+  sn?: string | null
 }
 
 function formatCurrency(val?: number | null) {
@@ -147,9 +162,32 @@ export function InvoicesView() {
   const [langgananList, setLanggananList] = useState<LanggananOption[]>([])
   const [langgananSearch, setLanggananSearch] = useState('')
   const [selectedLanggananId, setSelectedLanggananId] = useState<number | null>(null)
+  const [dataTeknis, setDataTeknis] = useState<DataTeknisInfo | null>(null)
   const [generating, setGenerating] = useState(false)
 
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+
+  const selectedLangganan = useMemo(
+    () => langgananList.find((l) => l.id === selectedLanggananId) ?? null,
+    [langgananList, selectedLanggananId],
+  )
+
+  useEffect(() => {
+    setDataTeknis(null)
+    if (!selectedLangganan) return
+    let cancelled = false
+    apiClient
+      .get(`/pelanggan/${selectedLangganan.pelanggan_id}`)
+      .then((res) => {
+        if (!cancelled) setDataTeknis(res.data?.data_teknis ?? null)
+      })
+      .catch(() => {
+        if (!cancelled) setDataTeknis(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [selectedLangganan])
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -857,6 +895,44 @@ export function InvoicesView() {
                     </button>
                   )
                 })}
+              </div>
+            )}
+
+            {selectedLangganan && (
+              <div className="rounded-md border bg-muted/40 p-3 space-y-2 text-xs">
+                <div className="font-semibold text-foreground">
+                  {selectedLangganan.nama_pelanggan || selectedLangganan.pelanggan?.nama || `Langganan #${selectedLangganan.id}`}
+                </div>
+                <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+                  <span className="text-muted-foreground">ID Pelanggan</span>
+                  <span>{selectedLangganan.id_brand || '-'}</span>
+                  <span className="text-muted-foreground">No. Telp</span>
+                  <span>{selectedLangganan.no_telp || '-'}</span>
+                  <span className="text-muted-foreground">Alamat</span>
+                  <span>{selectedLangganan.alamat || selectedLangganan.pelanggan?.alamat || '-'}</span>
+                  <span className="text-muted-foreground">Paket</span>
+                  <span>{selectedLangganan.nama_paket || '-'}</span>
+                  <span className="text-muted-foreground">Status</span>
+                  <span>{selectedLangganan.status || '-'}</span>
+                </div>
+                <div className="border-t pt-2 grid grid-cols-2 gap-x-3 gap-y-1">
+                  <span className="text-muted-foreground">PPPoE User</span>
+                  <span className="font-mono break-all">{dataTeknis?.id_pelanggan || '-'}</span>
+                  <span className="text-muted-foreground">Password</span>
+                  <span className="font-mono break-all">{dataTeknis?.password_pppoe || '-'}</span>
+                  <span className="text-muted-foreground">IP</span>
+                  <span className="font-mono break-all">{dataTeknis?.ip_pelanggan || '-'}</span>
+                  <span className="text-muted-foreground">Profile</span>
+                  <span>{dataTeknis?.profile_pppoe || '-'}</span>
+                  <span className="text-muted-foreground">SN / ONU</span>
+                  <span className="font-mono break-all">{dataTeknis?.sn || '-'}</span>
+                </div>
+                <div className="border-t pt-2 flex items-center justify-between">
+                  <span className="text-muted-foreground">Jumlah Tagihan</span>
+                  <span className="font-bold text-foreground">
+                    {formatCurrency(selectedLangganan.harga_final ?? selectedLangganan.harga)}
+                  </span>
+                </div>
               </div>
             )}
           </div>
