@@ -34,7 +34,8 @@ type Langganan struct {
 	PaketLayanan *PaketLayanan `gorm:"foreignKey:PaketLayananID" json:"paket_layanan"`
 
 	// Helper JSON-only fields (not persisted)
-	SertakanBulanDepan bool `gorm:"-" json:"sertakan_bulan_depan"`
+	SertakanBulanDepan bool  `gorm:"-" json:"sertakan_bulan_depan"`
+	JumlahInvoice      int64 `gorm:"->;-:migration" json:"jumlah_invoice"`
 }
 
 // TableName overrides the default table name for Langganan
@@ -442,4 +443,5 @@ type LanggananResponse struct {
 	CreatedAt          *time.Time                  `json:"created_at"`
 	UpdatedAt          *time.Time                  `json:"updated_at"`
 	Pelanggan          *LanggananPelangganResponse `json:"pelanggan"`
+	JumlahInvoice      int64                       `json:"jumlah_invoice"`
 }

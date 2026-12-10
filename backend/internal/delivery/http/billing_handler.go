@@ -340,6 +340,7 @@ func (h *BillingHandler) mapToLanggananResponse(ctx context.Context, lang domain
 		LastWhatsappSent:           lang.LastWhatsappSent,
 		CreatedAt:                  lang.CreatedAt,
 		UpdatedAt:                  lang.UpdatedAt,
+		JumlahInvoice:              lang.JumlahInvoice,
 	}
 
 	if lang.Pelanggan != nil {

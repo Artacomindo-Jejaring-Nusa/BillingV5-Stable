@@ -715,6 +715,10 @@ func (r *langgananRepository) GetAll(ctx context.Context, limit, offset int, fil
 		orderClause = col + " " + direction
 	}
 
+	if filters.ForInvoiceSelection {
+		dbFind = dbFind.Select("langganan.*, (SELECT COUNT(*) FROM invoices WHERE invoices.langganan_id = langganan.id) AS jumlah_invoice")
+	}
+
 	err := dbFind.
 		Limit(limit).
 		Offset(offset).

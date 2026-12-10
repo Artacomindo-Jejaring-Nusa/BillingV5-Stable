@@ -86,6 +86,7 @@ interface LanggananOption {
   harga?: number
   harga_final?: number | null
   status?: string
+  jumlah_invoice?: number
   pelanggan?: {
     nama: string
     alamat?: string
@@ -890,7 +891,17 @@ export function InvoicesView() {
                         isSelected ? 'bg-primary/10 font-semibold' : ''
                       }`}
                     >
-                      <span>{nama}</span>
+                      <span className="flex items-center gap-1.5">
+                        {nama}
+                        {(l.jumlah_invoice ?? 0) <= 2 && (
+                          <span
+                            title="Pelanggan baru — invoice masih 2 atau kurang"
+                            className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700"
+                          >
+                            User Baru
+                          </span>
+                        )}
+                      </span>
                       <span className="text-muted-foreground">{l.nama_paket || ''}</span>
                     </button>
                   )
