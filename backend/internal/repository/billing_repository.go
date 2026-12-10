@@ -715,17 +715,41 @@ func (r *langgananRepository) GetAll(ctx context.Context, limit, offset int, fil
 		orderClause = col + " " + direction
 	}
 
-	if filters.ForInvoiceSelection {
-		dbFind = dbFind.Select("langganan.*, (SELECT COUNT(*) FROM invoices WHERE invoices.langganan_id = langganan.id) AS jumlah_invoice")
-	}
-
 	err := dbFind.
 		Limit(limit).
 		Offset(offset).
 		Order(orderClause).
 		Find(&langganans).Error
+	if err != nil {
+		return nil, 0, err
+	}
 
-	return langganans, total, err
+	if filters.ForInvoiceSelection && len(langganans) > 0 {
+		var counts []struct {
+			LanggananID uint64
+			Total       int64
+		}
+		ids := make([]uint64, len(langganans))
+		for i := range langganans {
+			ids[i] = langganans[i].ID
+		}
+		if err := r.db.WithContext(ctx).Model(&domain.Invoice{}).
+			Select("langganan_id, COUNT(*) AS total").
+			Where("langganan_id IN ?", ids).
+			Group("langganan_id").
+			Scan(&counts).Error; err != nil {
+			return nil, 0, err
+		}
+		countByLangganan := make(map[uint64]int64, len(counts))
+		for _, c := range counts {
+			countByLangganan[c.LanggananID] = c.Total
+		}
+		for i := range langganans {
+			langganans[i].JumlahInvoice = countByLangganan[langganans[i].ID]
+		}
+	}
+
+	return langganans, total, nil
 }
 
 func (r *langgananRepository) GetByID(ctx context.Context, id uint64) (*domain.Langganan, error) {

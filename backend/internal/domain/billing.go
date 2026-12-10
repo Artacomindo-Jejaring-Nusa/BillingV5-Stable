@@ -35,7 +35,7 @@ type Langganan struct {
 
 	// Helper JSON-only fields (not persisted)
 	SertakanBulanDepan bool  `gorm:"-" json:"sertakan_bulan_depan"`
-	JumlahInvoice      int64 `gorm:"->;-:migration" json:"jumlah_invoice"`
+	JumlahInvoice      int64 `gorm:"-" json:"jumlah_invoice"`
 }
 
 // TableName overrides the default table name for Langganan
