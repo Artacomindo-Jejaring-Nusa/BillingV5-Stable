@@ -94,6 +94,8 @@ func (dt *DataTeknis) UnmarshalJSON(data []byte) error {
 		Otb     interface{} `json:"otb"`
 		Odc     interface{} `json:"odc"`
 		PortOdp interface{} `json:"port_odp"`
+		// odp arrives as a number from clients but is a read-only relation; odp_id is the real input.
+		Odp interface{} `json:"odp"`
 		*Alias
 	}{
 		Alias: (*Alias)(dt),

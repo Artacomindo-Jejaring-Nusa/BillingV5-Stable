@@ -2,6 +2,7 @@ package http
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -184,5 +185,25 @@ func TestBillingHandler_MarkInvoiceAsPaid(t *testing.T) {
 
 	if w.Code != http.StatusOK {
 		t.Errorf("expected 200, got %d, body: %s", w.Code, w.Body.String())
+	}
+}
+
+func TestDataTeknisUnmarshalIgnoresNumericOdp(t *testing.T) {
+	var dt domain.DataTeknis
+	raw := `{"id_pelanggan":"user1","odp":0,"odp_id":12,"port_odp":"3","pon":"1"}`
+	if err := json.Unmarshal([]byte(raw), &dt); err != nil {
+		t.Fatalf("unmarshal failed: %v", err)
+	}
+	if dt.Odp != nil {
+		t.Errorf("expected odp relation to be nil, got %+v", dt.Odp)
+	}
+	if dt.OdpID == nil || *dt.OdpID != 12 {
+		t.Errorf("expected odp_id 12, got %v", dt.OdpID)
+	}
+	if dt.PortOdp == nil || *dt.PortOdp != 3 {
+		t.Errorf("expected port_odp 3, got %v", dt.PortOdp)
+	}
+	if dt.Pon == nil || *dt.Pon != 1 {
+		t.Errorf("expected pon 1, got %v", dt.Pon)
 	}
 }
