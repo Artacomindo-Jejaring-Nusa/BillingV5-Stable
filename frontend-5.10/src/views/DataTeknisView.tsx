@@ -68,6 +68,7 @@ export interface DataTeknisItem {
   speedtest_proof?: string | null
   onu_power: number
   mikrotik_server_id: number
+  mikrotik_server?: { id: number; name: string } | null
   sn?: string | null
   tipe_ont?: string | null
   onu_id?: number | null
@@ -386,7 +387,8 @@ export function DataTeknisView() {
 
   const handleServerChange = async (serverIdStr: string) => {
     const serverId = Number(serverIdStr)
-    setForm((prev) => ({ ...prev, mikrotik_server_id: serverId }))
+    const serverName = mikrotikServers.find((s) => s.id === serverId)?.nama
+    setForm((prev) => ({ ...prev, mikrotik_server_id: serverId, olt: serverName || prev.olt }))
     if (serverId) {
       await Promise.all([
         fetchServerIpInfo(serverId, !editingId),
@@ -917,7 +919,7 @@ export function DataTeknisView() {
                             )}
                           </TableCell>
                           <TableCell className="px-4 py-3.5 text-xs whitespace-nowrap">
-                            {dt.olt || dt.olt_custom || '-'}
+                            {dt.olt || dt.olt_custom || dt.mikrotik_server?.name || '-'}
                           </TableCell>
                           <TableCell className="px-4 py-3.5">
                             <div className="flex items-center gap-1.5">
@@ -1007,7 +1009,7 @@ export function DataTeknisView() {
 
                                   <div className="space-y-1.5">
                                     <div className="font-semibold text-foreground">Info Infrastruktur</div>
-                                    <div className="text-muted-foreground">OLT: {dt.olt || dt.olt_custom || '-'}</div>
+                                    <div className="text-muted-foreground">OLT: {dt.olt || dt.olt_custom || dt.mikrotik_server?.name || '-'}</div>
                                     <div className="text-muted-foreground">
                                       PON: {dt.pon ?? 0} | OTB: {dt.otb ?? 0} | ODC: {dt.odc ?? 0}
                                     </div>
@@ -1410,12 +1412,12 @@ export function DataTeknisView() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="olt">OLT / OLT Custom (Opsional)</Label>
+                    <Label htmlFor="olt">OLT (dari Mikrotik Server)</Label>
                     <Input
                       id="olt"
                       value={form.olt || ''}
-                      onChange={(e) => setForm({ ...form, olt: e.target.value })}
-                      placeholder="contoh: Parama"
+                      readOnly
+                      placeholder="Terisi otomatis saat Mikrotik Server dipilih"
                     />
                   </div>
                 </div>
