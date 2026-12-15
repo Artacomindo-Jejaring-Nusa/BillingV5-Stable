@@ -85,3 +85,4 @@ backend/config/firebase-service-account.json
 project.todo
 docs
 .stack_icons
+reseller.md

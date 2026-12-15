@@ -178,6 +178,7 @@ func main() {
 		&domain.DataTeknis{},
 		&domain.Diskon{},
 		&domain.Langganan{},
+		&domain.PerubahanLayanan{},
 		&domain.Invoice{},
 		&domain.InvoiceArchive{},
 		&domain.PaymentCallbackLog{},
@@ -404,6 +405,11 @@ func main() {
 	// Notification (WhatsApp Outbox)
 	notifRepo := repository.NewNotificationRepository(db)
 	notifUsecase := usecase.NewNotificationUsecase(notifRepo, systemRepo, cfg)
+
+	// Perubahan Layanan (upgrade/downgrade terjadwal)
+	perubahanLayananRepo := repository.NewPerubahanLayananRepository(db)
+	perubahanLayananUsecase := usecase.NewPerubahanLayananUsecase(perubahanLayananRepo, langgananRepo, paketLayananRepo, dataTeknisRepo)
+	httpDelivery.NewPerubahanLayananHandler(api, perubahanLayananUsecase, authMw)
 
 	// Scheduler
 	schedulerMgr := scheduler.NewSchedulerManager(db, systemUsecase, billingUsecase, notifUsecase)

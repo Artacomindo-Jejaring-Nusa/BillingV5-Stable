@@ -19,6 +19,9 @@ const LanggananView = lazy(() => import('@/views/LanggananView').then((m) => ({ 
 const HargaLayananView = lazy(() => import('@/views/HargaLayananView').then((m) => ({ default: m.HargaLayananView })))
 const InvoicesView = lazy(() => import('@/views/InvoicesView').then((m) => ({ default: m.InvoicesView })))
 const DiskonView = lazy(() => import('@/views/DiskonView').then((m) => ({ default: m.DiskonView })))
+const PerubahanLayananView = lazy(() =>
+  import('@/views/PerubahanLayananView').then((m) => ({ default: m.PerubahanLayananView })),
+)
 const CalculatorView = lazy(() => import('@/views/CalculatorView').then((m) => ({ default: m.CalculatorView })))
 const KalkulatorDiskonView = lazy(() => import('@/views/KalkulatorDiskonView').then((m) => ({ default: m.KalkulatorDiskonView })))
 const SKView = lazy(() => import('@/views/SKView').then((m) => ({ default: m.SKView })))
@@ -84,6 +87,14 @@ function AppRoutes() {
 
           <Route path="/pelanggan" element={<PermissionRoute permission="view_pelanggan"><PelangganView /></PermissionRoute>} />
           <Route path="/langganan" element={<PermissionRoute permission="view_langganan"><LanggananView /></PermissionRoute>} />
+          <Route
+            path="/perubahan-layanan"
+            element={
+              <PermissionRoute permission="view_langganan">
+                <PerubahanLayananView />
+              </PermissionRoute>
+            }
+          />
           <Route path="/langganan/:id/edit" element={<PermissionRoute permission="view_langganan"><LanggananView /></PermissionRoute>} />
           <Route path="/invoices" element={<PermissionRoute permission="view_invoices"><InvoicesView /></PermissionRoute>} />
           <Route path="/harga-layanan" element={<PermissionRoute permission="view_brand_&_paket"><HargaLayananView /></PermissionRoute>} />

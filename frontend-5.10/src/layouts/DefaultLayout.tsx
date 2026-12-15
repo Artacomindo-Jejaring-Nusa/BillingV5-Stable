@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   AlertTriangle,
   Archive,
+  ArrowUpDown,
   Bell,
   Calculator,
   CheckCheck,
@@ -130,6 +131,7 @@ const MENU_GROUPS: MenuGroup[] = [
     items: [
       { title: 'Invoices', to: '/invoices', icon: Receipt, permission: 'view_invoices', value: 'invoices' },
       { title: 'Diskon', to: '/diskon', icon: Percent, permission: 'view_diskon', value: 'diskon' },
+      { title: 'Perubahan Layanan', to: '/perubahan-layanan', icon: ArrowUpDown, permission: 'view_langganan', value: 'perubahan-layanan' },
       { title: 'Laporan Pendapatan', to: '/reports/revenue', icon: TrendingUp, permission: 'view_reports_revenue', value: 'revenue-report' },
     ],
   },
