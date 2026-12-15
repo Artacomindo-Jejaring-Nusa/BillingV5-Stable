@@ -40,8 +40,18 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import type { PaketLayanan } from './HargaLayananView'
+import type { HargaLayanan, PaketLayanan } from './HargaLayananView'
 import type { LanggananItem } from './LanggananView'
+
+interface PelangganOption {
+  id: number
+  nama: string
+  no_telp?: string
+  alamat?: string
+  id_brand?: string | null
+  brand_default?: string | null
+  layanan?: string | null
+}
 
 export interface PerubahanLayananItem {
   id: number
@@ -111,8 +121,12 @@ export function PerubahanLayananView() {
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
   const [paketList, setPaketList] = useState<PaketLayanan[]>([])
-  const [langgananList, setLanggananList] = useState<LanggananItem[]>([])
-  const [langgananSearch, setLanggananSearch] = useState('')
+  const [brandList, setBrandList] = useState<HargaLayanan[]>([])
+  const [pelangganList, setPelangganList] = useState<PelangganOption[]>([])
+  const [selectedPelangganId, setSelectedPelangganId] = useState('')
+  const [selectedLangganan, setSelectedLangganan] = useState<LanggananItem | null>(null)
+  const [loadingPelangganDetail, setLoadingPelangganDetail] = useState(false)
+  const [pelangganSearch, setPelangganSearch] = useState('')
 
   const [deleteTarget, setDeleteTarget] = useState<PerubahanLayananItem | null>(null)
   const [applyTarget, setApplyTarget] = useState<PerubahanLayananItem | null>(null)
@@ -137,41 +151,114 @@ export function PerubahanLayananView() {
     void fetchList()
   }, [fetchList])
 
+  const resolveBrand = useCallback(
+    (rawBrand?: string | null): HargaLayanan | undefined => {
+      const key = (rawBrand ?? '').trim().toLowerCase()
+      if (!key) return undefined
+      return brandList.find(
+        (b) => b.id_brand.trim().toLowerCase() === key || b.brand.trim().toLowerCase() === key,
+      )
+    },
+    [brandList],
+  )
+
   const openCreate = async () => {
     setForm(emptyForm())
     setFormError('')
-    setLanggananSearch('')
+    setPelangganSearch('')
+    setSelectedPelangganId('')
+    setSelectedLangganan(null)
     setFormOpen(true)
     try {
-      const [pRes, lRes] = await Promise.allSettled([
+      const [pRes, bRes, pelRes] = await Promise.allSettled([
         apiClient.get<PaketLayanan[]>('/paket_layanan'),
-        apiClient.get('/langganan?page=1&limit=200'),
+        apiClient.get<HargaLayanan[]>('/harga_layanan'),
+        apiClient.get('/pelanggan?for_selection=true'),
       ])
       if (pRes.status === 'fulfilled') setPaketList(pRes.value.data ?? [])
-      if (lRes.status === 'fulfilled') {
-        const raw = lRes.value.data?.data ?? lRes.value.data
-        setLanggananList(Array.isArray(raw) ? raw : [])
+      if (bRes.status === 'fulfilled') setBrandList(bRes.value.data ?? [])
+      if (pelRes.status === 'fulfilled') {
+        const raw = pelRes.value.data?.data ?? pelRes.value.data
+        setPelangganList(Array.isArray(raw) ? raw : [])
       }
     } catch {
-      setFormError('Gagal memuat data langganan atau paket.')
+      setFormError('Gagal memuat data pelanggan atau paket.')
     }
   }
 
-  const selectedLangganan = useMemo(
-    () => langgananList.find((l) => String(l.id) === form.langganan_id) ?? null,
-    [langgananList, form.langganan_id],
+  const selectedPelanggan = useMemo(
+    () => pelangganList.find((p) => String(p.id) === selectedPelangganId) ?? null,
+    [pelangganList, selectedPelangganId],
   )
 
-  const filteredLangganan = useMemo(() => {
-    const q = langgananSearch.toLowerCase().trim()
-    if (!q) return langgananList
-    return langgananList.filter(
-      (l) =>
-        (l.nama_pelanggan ?? '').toLowerCase().includes(q) ||
-        (l.nama_paket ?? '').toLowerCase().includes(q) ||
-        String(l.pelanggan_id).includes(q),
-    )
-  }, [langgananList, langgananSearch])
+  const filteredPelanggan = useMemo(() => {
+    const q = pelangganSearch.toLowerCase().trim()
+    const matched = !q
+      ? pelangganList
+      : pelangganList.filter(
+          (p) =>
+            (p.nama ?? '').toLowerCase().includes(q) ||
+            (p.no_telp ?? '').toLowerCase().includes(q) ||
+            (p.alamat ?? '').toLowerCase().includes(q) ||
+            String(p.id).includes(q),
+        )
+    return matched.slice(0, 100)
+  }, [pelangganList, pelangganSearch])
+
+  const handlePelangganSelect = async (pelangganIdStr: string) => {
+    setSelectedPelangganId(pelangganIdStr)
+    setSelectedLangganan(null)
+    setForm((prev) => ({ ...prev, langganan_id: '', paket_baru_id: '' }))
+    setFormError('')
+    const pel = pelangganList.find((p) => String(p.id) === pelangganIdStr)
+    if (!pel) return
+
+    setLoadingPelangganDetail(true)
+    try {
+      const res = await apiClient.get(`/langganan?search=${encodeURIComponent(pel.nama)}&limit=100`)
+      const raw = res.data?.data ?? res.data
+      let items: LanggananItem[] = Array.isArray(raw) ? raw : []
+      let owned = items.filter((l) => String(l.pelanggan_id) === String(pel.id))
+      if (owned.length === 0) {
+        const detailRes = await apiClient.get(`/pelanggan/${pel.id}`)
+        const detail = detailRes.data?.data ?? detailRes.data
+        if (Array.isArray(detail?.langganan)) {
+          owned = detail.langganan
+        }
+      }
+      const chosen =
+        owned.find((l) => l.status !== 'Berhenti') ?? owned[0] ?? null
+      setSelectedLangganan(chosen)
+      if (chosen) {
+        setForm((prev) => ({ ...prev, langganan_id: String(chosen.id) }))
+      }
+    } catch {
+      setSelectedLangganan(null)
+    } finally {
+      setLoadingPelangganDetail(false)
+    }
+  }
+
+  const customerBrand = useMemo(() => {
+    const raw =
+      selectedPelanggan?.id_brand ||
+      selectedPelanggan?.brand_default ||
+      selectedLangganan?.id_brand ||
+      selectedLangganan?.brand
+    return resolveBrand(raw) ?? (raw ? { id_brand: raw, brand: raw, pajak: 0, xendit_key_name: '' } : undefined)
+  }, [selectedPelanggan, selectedLangganan, resolveBrand])
+
+  const availablePaketList = useMemo(() => {
+    return paketList.filter((p) => {
+      if (String(p.id) === String(selectedLangganan?.paket_layanan_id ?? '')) return false
+      if (!customerBrand) return true
+      const pkgBrand = p.id_brand?.trim().toLowerCase()
+      return (
+        pkgBrand === customerBrand.id_brand.trim().toLowerCase() ||
+        pkgBrand === customerBrand.brand.trim().toLowerCase()
+      )
+    })
+  }, [paketList, selectedLangganan, customerBrand])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -200,6 +287,7 @@ export function PerubahanLayananView() {
             : 'Perubahan layanan berhasil diterapkan.',
       })
       await fetchList()
+      window.dispatchEvent(new Event('refresh-perubahan-count'))
     } catch (err) {
       const message =
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
@@ -218,6 +306,7 @@ export function PerubahanLayananView() {
       setFeedback({ type: 'success', text: 'Perubahan layanan diterapkan ke langganan.' })
       setApplyTarget(null)
       await fetchList()
+      window.dispatchEvent(new Event('refresh-perubahan-count'))
     } catch (err) {
       const message =
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
@@ -234,6 +323,7 @@ export function PerubahanLayananView() {
       await apiClient.post(`/perubahan_layanan/${item.id}/cancel`)
       setFeedback({ type: 'success', text: 'Perubahan layanan dibatalkan.' })
       await fetchList()
+      window.dispatchEvent(new Event('refresh-perubahan-count'))
     } catch {
       setFeedback({ type: 'error', text: 'Gagal membatalkan perubahan.' })
     } finally {
@@ -248,6 +338,7 @@ export function PerubahanLayananView() {
       setFeedback({ type: 'success', text: 'Perubahan layanan dihapus.' })
       setDeleteTarget(null)
       await fetchList()
+      window.dispatchEvent(new Event('refresh-perubahan-count'))
     } catch (err) {
       const message =
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
@@ -475,56 +566,84 @@ export function PerubahanLayananView() {
             )}
             <div className="space-y-1.5">
               <Label>
-                Pelanggan / Langganan <span className="text-destructive">*</span>
+                Pelanggan (Data Pelanggan) <span className="text-destructive">*</span>
               </Label>
               <Input
-                value={langgananSearch}
-                onChange={(e) => setLanggananSearch(e.target.value)}
-                placeholder="Cari nama pelanggan..."
+                value={pelangganSearch}
+                onChange={(e) => setPelangganSearch(e.target.value)}
+                placeholder="Cari nama / no. telp / alamat pelanggan..."
                 className="mb-2"
               />
               <Select
-                value={form.langganan_id}
-                onValueChange={(v) => setForm({ ...form, langganan_id: v, paket_baru_id: '' })}
+                value={selectedPelangganId}
+                onValueChange={(v) => void handlePelangganSelect(v)}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Pilih langganan" />
+                  <SelectValue placeholder="Pilih pelanggan" />
                 </SelectTrigger>
                 <SelectContent>
-                  {filteredLangganan.length === 0 ? (
-                    <div className="px-3 py-2 text-xs text-muted-foreground">Tidak ada langganan cocok</div>
+                  {filteredPelanggan.length === 0 ? (
+                    <div className="px-3 py-2 text-xs text-muted-foreground">Tidak ada pelanggan cocok</div>
                   ) : (
-                    filteredLangganan.map((l) => (
-                      <SelectItem key={l.id} value={String(l.id)}>
-                        {l.nama_pelanggan ?? `Pelanggan #${l.pelanggan_id}`} — {l.nama_paket ?? 'Tanpa paket'} ({l.status})
-                      </SelectItem>
-                    ))
+                    filteredPelanggan.map((p) => {
+                      const b = resolveBrand(p.id_brand || p.brand_default)
+                      return (
+                        <SelectItem key={p.id} value={String(p.id)}>
+                          {p.nama}
+                          {b ? ` — ${b.brand}` : p.id_brand ? ` — ${p.id_brand}` : ''}
+                          {p.no_telp ? ` (${p.no_telp})` : ''}
+                        </SelectItem>
+                      )
+                    })
                   )}
                 </SelectContent>
               </Select>
-              {selectedLangganan && (
+              {loadingPelangganDetail && (
+                <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                  <Loader2 className="h-3 w-3 animate-spin" /> Memeriksa langganan pelanggan...
+                </p>
+              )}
+              {!loadingPelangganDetail && selectedPelanggan && selectedLangganan && (
                 <p className="text-xs text-muted-foreground">
-                  Paket saat ini: {selectedLangganan.nama_paket ?? '-'} · Jatuh tempo{' '}
+                  Brand: <span className="font-medium text-foreground">{customerBrand?.brand ?? '-'}</span> · Paket saat ini:{' '}
+                  {selectedLangganan.nama_paket ?? '-'} ({selectedLangganan.status}) · Jatuh tempo{' '}
                   {formatTanggal(selectedLangganan.tgl_jatuh_tempo_pembayaran ?? selectedLangganan.tgl_jatuh_tempo)}
+                </p>
+              )}
+              {!loadingPelangganDetail && selectedPelanggan && !selectedLangganan && (
+                <p className="text-xs text-destructive">
+                  Pelanggan ini belum memiliki data langganan. Buat langganan terlebih dahulu sebelum mencatat perubahan layanan.
                 </p>
               )}
             </div>
             <div className="space-y-1.5">
               <Label>
-                Paket Baru <span className="text-destructive">*</span>
+                Paket Baru {customerBrand ? `(${customerBrand.brand})` : ''} <span className="text-destructive">*</span>
               </Label>
-              <Select value={form.paket_baru_id} onValueChange={(v) => setForm({ ...form, paket_baru_id: v })}>
+              <Select
+                value={form.paket_baru_id}
+                onValueChange={(v) => setForm({ ...form, paket_baru_id: v })}
+                disabled={!selectedLangganan}
+              >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Pilih paket baru" />
+                  <SelectValue placeholder={selectedPelanggan ? 'Pilih paket baru' : 'Pilih pelanggan terlebih dahulu'} />
                 </SelectTrigger>
                 <SelectContent>
-                  {paketList
-                    .filter((p) => String(p.id) !== String(selectedLangganan?.paket_layanan_id ?? ''))
-                    .map((p) => (
-                      <SelectItem key={p.id} value={String(p.id)}>
-                        {p.nama_paket} · {p.kecepatan} Mbps · {formatCurrency(p.harga)}
-                      </SelectItem>
-                    ))}
+                  {availablePaketList.length === 0 ? (
+                    <div className="px-3 py-2 text-xs text-muted-foreground">
+                      Tidak ada paket lain untuk brand ini
+                    </div>
+                  ) : (
+                    availablePaketList.map((p) => {
+                      const pb = resolveBrand(p.id_brand)
+                      return (
+                        <SelectItem key={p.id} value={String(p.id)}>
+                          {pb ? `[${pb.brand}] ` : ''}
+                          {p.nama_paket} · {p.kecepatan} Mbps · {formatCurrency(p.harga)}
+                        </SelectItem>
+                      )
+                    })
+                  )}
                 </SelectContent>
               </Select>
             </div>

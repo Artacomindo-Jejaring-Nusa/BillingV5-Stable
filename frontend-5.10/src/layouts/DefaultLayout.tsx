@@ -220,28 +220,46 @@ export function DefaultLayout() {
     total_invoice_count: 0,
     open_tickets_count: 0,
   })
+  const [pendingPerubahanCount, setPendingPerubahanCount] = useState(0)
+  const canViewPerubahan = hasPermission('view_langganan')
 
   const fetchBadges = useCallback(async () => {
     try {
-      const res = await apiClient.get('/dashboard/sidebar-badges', { headers: { 'X-Silent': 'true' } })
-      if (res.data) {
+      const [badgeRes, perubahanRes] = await Promise.allSettled([
+        apiClient.get('/dashboard/sidebar-badges', { headers: { 'X-Silent': 'true' } }),
+        canViewPerubahan
+          ? apiClient.get('/perubahan_layanan/count', { headers: { 'X-Silent': 'true' } })
+          : Promise.resolve(null),
+      ])
+      if (badgeRes.status === 'fulfilled' && badgeRes.value?.data) {
+        const d = badgeRes.value.data
         setBadges({
-          suspended_count: Number(res.data.suspended_count || 0),
-          stopped_count: Number(res.data.stopped_count || 0),
-          unpaid_invoice_count: Number(res.data.unpaid_invoice_count || 0),
-          total_invoice_count: Number(res.data.total_invoice_count || 0),
-          open_tickets_count: Number(res.data.open_tickets_count || 0),
+          suspended_count: Number(d.suspended_count || 0),
+          stopped_count: Number(d.stopped_count || 0),
+          unpaid_invoice_count: Number(d.unpaid_invoice_count || 0),
+          total_invoice_count: Number(d.total_invoice_count || 0),
+          open_tickets_count: Number(d.open_tickets_count || 0),
         })
+      }
+      if (perubahanRes.status === 'fulfilled' && perubahanRes.value && 'data' in perubahanRes.value) {
+        setPendingPerubahanCount(Number(perubahanRes.value.data?.count || 0))
+      } else if (!canViewPerubahan) {
+        setPendingPerubahanCount(0)
       }
     } catch {
       // ignore silent badge fetch errors
     }
-  }, [])
+  }, [canViewPerubahan])
 
   useEffect(() => {
     void fetchBadges()
     const interval = setInterval(() => void fetchBadges(), 60000)
-    return () => clearInterval(interval)
+    const onRefreshPerubahan = () => void fetchBadges()
+    window.addEventListener('refresh-perubahan-count', onRefreshPerubahan)
+    return () => {
+      clearInterval(interval)
+      window.removeEventListener('refresh-perubahan-count', onRefreshPerubahan)
+    }
   }, [fetchBadges])
 
   const { notifications, toast, dismissToast, markAsRead, markAllAsRead } = useNotifications({
@@ -445,6 +463,18 @@ export function DefaultLayout() {
                           </TooltipContent>
                         </Tooltip>
                       )}
+                      {expanded && item.value === 'perubahan-layanan' && pendingPerubahanCount > 0 && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className="inline-flex items-center rounded-full border border-amber-400 bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-300">
+                              {pendingPerubahanCount}
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent side="right">
+                            {pendingPerubahanCount} pengajuan upgrade/downgrade menunggu tindakan
+                          </TooltipContent>
+                        </Tooltip>
+                      )}
                     </Link>
                   )
                 })}
@@ -645,80 +675,110 @@ export function DefaultLayout() {
               </Tooltip>
 
               {/* Notifications Dropdown */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Notifikasi"
-                    className="relative min-h-[40px] min-w-[40px]"
-                  >
-                    <Bell className="h-4 w-4" />
-                    {notifications.length > 0 && (
-                      <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center">
-                        {notifications.length > 99 ? '99+' : notifications.length}
-                      </span>
-                    )}
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-80 sm:w-96 p-0">
-                  <DropdownMenuLabel className="flex items-center justify-between px-3.5 py-2.5">
-                    <div>
-                      <div className="text-sm font-semibold">Notifikasi</div>
-                      <div className="text-[11px] font-normal text-muted-foreground">
-                        {notifications.length === 0
-                          ? 'Tidak ada notifikasi baru'
-                          : `${notifications.length} notifikasi baru`}
-                      </div>
-                    </div>
-                    {notifications.length > 0 && (
+              {(() => {
+                const hasPinnedPerubahan = canViewPerubahan && pendingPerubahanCount > 0
+                const totalBellCount = notifications.length + (hasPinnedPerubahan ? 1 : 0)
+                return (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
                       <Button
                         variant="ghost"
-                        size="sm"
-                        className="h-7 px-2 text-[11px] text-primary"
-                        onClick={() => void markAllAsRead()}
+                        size="icon"
+                        aria-label="Notifikasi"
+                        className="relative min-h-[40px] min-w-[40px]"
                       >
-                        <CheckCheck className="h-3.5 w-3.5 mr-1" />
-                        Tandai Dibaca
+                        <Bell className="h-4 w-4" />
+                        {totalBellCount > 0 && (
+                          <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center">
+                            {totalBellCount > 99 ? '99+' : totalBellCount}
+                          </span>
+                        )}
                       </Button>
-                    )}
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator className="m-0" />
-                  {notifications.length === 0 ? (
-                    <div className="py-8 text-center text-sm text-muted-foreground">
-                      Belum ada notifikasi baru saat ini.
-                    </div>
-                  ) : (
-                    <div className="max-h-80 overflow-y-auto divide-y divide-border">
-                      {notifications.map((notif) => (
-                        <button
-                          key={notif.id}
-                          type="button"
-                          onClick={() => void handleNotificationClick(notif)}
-                          className="w-full px-3.5 py-2.5 flex items-start gap-3 text-left hover:bg-muted/50 transition-colors"
-                        >
-                          <div className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center shrink-0 mt-0.5">
-                            {renderNotifIcon(notif.type)}
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-80 sm:w-96 p-0">
+                      <DropdownMenuLabel className="flex items-center justify-between px-3.5 py-2.5">
+                        <div>
+                          <div className="text-sm font-semibold">Notifikasi</div>
+                          <div className="text-[11px] font-normal text-muted-foreground">
+                            {totalBellCount === 0
+                              ? 'Tidak ada notifikasi baru'
+                              : `${totalBellCount} notifikasi aktif`}
                           </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-semibold text-foreground truncate">
-                                {getNotificationTitle(notif.type)}
-                              </span>
-                              <span className="text-[10px] text-muted-foreground shrink-0">
-                                {formatNotificationTime(notif.created_at || notif.timestamp)}
-                              </span>
-                            </div>
-                            <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
-                              {getNotificationMessage(notif)}
-                            </p>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
+                        </div>
+                        {notifications.length > 0 && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 px-2 text-[11px] text-primary"
+                            onClick={() => void markAllAsRead()}
+                          >
+                            <CheckCheck className="h-3.5 w-3.5 mr-1" />
+                            Tandai Dibaca
+                          </Button>
+                        )}
+                      </DropdownMenuLabel>
+                      <DropdownMenuSeparator className="m-0" />
+                      {totalBellCount === 0 ? (
+                        <div className="py-8 text-center text-sm text-muted-foreground">
+                          Belum ada notifikasi baru saat ini.
+                        </div>
+                      ) : (
+                        <div className="max-h-80 overflow-y-auto divide-y divide-border">
+                          {hasPinnedPerubahan && (
+                            <button
+                              type="button"
+                              onClick={() => navigate('/perubahan-layanan')}
+                              className="w-full px-3.5 py-2.5 flex items-start gap-3 text-left bg-amber-50/70 hover:bg-amber-100/70 dark:bg-amber-950/30 dark:hover:bg-amber-950/50 transition-colors"
+                            >
+                              <div className="h-8 w-8 rounded-lg bg-amber-100 dark:bg-amber-900/60 flex items-center justify-center shrink-0 mt-0.5">
+                                <ArrowUpDown className="h-4 w-4 text-amber-700 dark:text-amber-300" />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-xs font-semibold text-amber-900 dark:text-amber-200 truncate">
+                                    Perubahan Layanan Menunggu
+                                  </span>
+                                  <Badge variant="outline" className="text-[10px] border-amber-400 text-amber-800 dark:text-amber-300 shrink-0">
+                                    Wajib Diproses
+                                  </Badge>
+                                </div>
+                                <p className="text-xs text-amber-800/90 dark:text-amber-300/90 mt-0.5">
+                                  {pendingPerubahanCount} pengajuan upgrade/downgrade menunggu tindakan Finance (Terapkan / Batalkan).
+                                </p>
+                              </div>
+                            </button>
+                          )}
+                          {notifications.map((notif) => (
+                            <button
+                              key={notif.id}
+                              type="button"
+                              onClick={() => void handleNotificationClick(notif)}
+                              className="w-full px-3.5 py-2.5 flex items-start gap-3 text-left hover:bg-muted/50 transition-colors"
+                            >
+                              <div className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center shrink-0 mt-0.5">
+                                {renderNotifIcon(notif.type)}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-xs font-semibold text-foreground truncate">
+                                    {getNotificationTitle(notif.type)}
+                                  </span>
+                                  <span className="text-[10px] text-muted-foreground shrink-0">
+                                    {formatNotificationTime(notif.created_at || notif.timestamp)}
+                                  </span>
+                                </div>
+                                <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
+                                  {getNotificationMessage(notif)}
+                                </p>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )
+              })()}
 
               <Separator orientation="vertical" className="h-6 hidden sm:block" />
 
@@ -760,6 +820,30 @@ export function DefaultLayout() {
               </DropdownMenu>
             </div>
           </header>
+
+          {/* Persistent Pending Service Change Alert */}
+          {canViewPerubahan && pendingPerubahanCount > 0 && location.pathname !== '/perubahan-layanan' && (
+            <div
+              role="alert"
+              className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100 flex flex-wrap items-center justify-between gap-2"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <ArrowUpDown className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" />
+                <span>
+                  Terdapat <strong>{pendingPerubahanCount} pengajuan upgrade/downgrade layanan</strong> berstatus{' '}
+                  <strong>Menunggu</strong> yang perlu ditindaklanjuti.
+                </span>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => navigate('/perubahan-layanan')}
+                className="h-7 px-2.5 text-xs border-amber-400 bg-background hover:bg-amber-100 dark:border-amber-700 dark:hover:bg-amber-900"
+              >
+                Proses Perubahan
+              </Button>
+            </div>
+          )}
 
           {/* Page Content */}
           <main className="flex-1 bg-muted/30">
