@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/sites/1"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "code": "BSI-THAMRIN",
+      "name": "BSI KC Thamrin",
+      "ip_hostname": "10.10.10.11",
+      "is_active": true
+    }
+order: 8000

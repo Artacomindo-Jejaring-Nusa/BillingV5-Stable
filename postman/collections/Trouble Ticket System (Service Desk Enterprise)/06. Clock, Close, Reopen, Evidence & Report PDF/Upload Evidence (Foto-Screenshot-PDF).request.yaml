@@ -1,0 +1,18 @@
+$kind: http-request
+name: Upload Evidence (Foto/Screenshot/PDF)
+url: "{{base_url}}/api/v1/tickets/{{ticket_id}}/evidences"
+method: POST
+body:
+  type: formdata
+  content:
+    - type: text
+      key: evidence_type
+      value: photo
+    - type: text
+      key: caption
+      value: Foto perangkat IDU/Modem
+    - type: file
+      key: file
+      src:
+        - ""
+order: 6000

@@ -1,0 +1,29 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/tickets/{{ticket_id}}/troubleshooting"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "technician_name": "Andi",
+      "technician_phone": "081999888",
+      "handling_type": "corrective",
+      "actions": [
+        "CEK_SQF_SBC",
+        "XPOLL"
+      ],
+      "measurements": {
+        "sqf": 78,
+        "ss": -45,
+        "cn": 12.5
+      },
+      "vsat_block": {
+        "satellite": "Telkom-4",
+        "transponder": "C-Band",
+        "carrier_type": "DVB-S2"
+      },
+      "status_note": "XPOLL Done / Jaringan Normal Kembali"
+    }
+order: 11000

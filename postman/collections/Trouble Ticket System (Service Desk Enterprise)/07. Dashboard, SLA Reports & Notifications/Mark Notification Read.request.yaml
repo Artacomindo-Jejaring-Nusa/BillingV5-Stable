@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/notifications/1/read"
+method: POST
+order: 6000

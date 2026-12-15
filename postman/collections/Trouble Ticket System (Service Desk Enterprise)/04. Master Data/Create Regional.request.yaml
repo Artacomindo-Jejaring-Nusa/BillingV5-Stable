@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/regionals"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "code": "JABODETABEK",
+      "name": "Jabodetabek",
+      "is_active": true
+    }
+order: 2000

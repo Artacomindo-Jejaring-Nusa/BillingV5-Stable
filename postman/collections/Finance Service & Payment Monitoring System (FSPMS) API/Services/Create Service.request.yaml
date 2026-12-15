@@ -1,0 +1,31 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/services"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{token}}
+body:
+  type: text
+  content: |-
+    {
+      "service_type_id": 1,
+      "customer_id": 1,
+      "provider_id": 1,
+      "service_name": "Dedicated FO 100Mbps - Headquarters",
+      "cid": "CID-998811",
+      "site_id": "SITE-JKT-01",
+      "site_name": "HQ Menara BCA",
+      "location": "Jl. MH Thamrin No. 1, Jakarta",
+      "contract_number": "CTR/2026/08/001",
+      "billing_cycle": "MONTHLY",
+      "due_day": 25,
+      "amount": 15000000.00,
+      "start_date": "2026-08-01T00:00:00Z",
+      "pic": "Dina Finance",
+      "status": "ACTIVE",
+      "attributes": {
+        "bandwidth": "100Mbps",
+        "circuit_id": "CKT-BZN-7721"
+      }
+    }
+order: 2000

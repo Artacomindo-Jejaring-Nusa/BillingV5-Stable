@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/tickets/{{ticket_id}}/clock/pending"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "reason": "Menunggu PIC cabang membuka ruang server"
+    }
+order: 2000

@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/tickets/{{ticket_id}}/reassign"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "assigned_to": 1,
+      "reason": "Eskalasi shift malam"
+    }
+order: 6000

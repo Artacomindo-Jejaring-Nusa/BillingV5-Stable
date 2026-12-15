@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/tickets/{{ticket_id}}/clock/stop"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "reason": "Listrik PLN padam"
+    }
+order: 3000

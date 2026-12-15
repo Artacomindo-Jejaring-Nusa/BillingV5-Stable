@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/tickets/{{ticket_id}}/evidences/ping"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "caption": "Ping setelah XPOLL",
+      "raw_text": "Pinging 10.20.30.40 with 32 bytes of data:\nReply from 10.20.30.40: bytes=32 time=14ms TTL=56\nReply from 10.20.30.40: bytes=32 time=16ms TTL=56\nPing statistics for 10.20.30.40:\n    Packets: Sent = 2, Received = 2, Lost = 0 (0% loss),\nApproximate round trip times in milli-seconds:\n    Minimum = 14ms, Maximum = 16ms, Average = 15ms"
+    }
+order: 7000

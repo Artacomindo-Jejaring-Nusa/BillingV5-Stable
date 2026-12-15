@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/users/1"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "name": "Super Admin Artacom",
+      "division": "IT Infrastructure",
+      "is_active": true,
+      "role_ids": [
+        1
+      ]
+    }
+order: 8000

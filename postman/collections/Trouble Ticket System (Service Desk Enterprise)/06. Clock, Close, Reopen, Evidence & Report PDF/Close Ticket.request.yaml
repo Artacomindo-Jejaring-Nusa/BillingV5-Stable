@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/tickets/{{ticket_id}}/close"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "root_cause_id": 1,
+      "root_cause_notes": "BUC diganti dan sinyal normal kembali"
+    }
+order: 10000

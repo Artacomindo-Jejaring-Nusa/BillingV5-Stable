@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/evidences/{{evidence_id}}"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      const json = pm.response.json();
+      if (json && json.data && json.data.signed_url) {
+        pm.environment.set('signed_url', json.data.signed_url);
+      }
+    language: text/javascript
+order: 8000

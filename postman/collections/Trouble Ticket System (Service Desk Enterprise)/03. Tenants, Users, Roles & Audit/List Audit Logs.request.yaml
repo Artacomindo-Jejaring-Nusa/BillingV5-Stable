@@ -1,0 +1,7 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/audit-logs?limit=20&offset=0"
+method: GET
+queryParams:
+  limit: "20"
+  offset: "0"
+order: 15000

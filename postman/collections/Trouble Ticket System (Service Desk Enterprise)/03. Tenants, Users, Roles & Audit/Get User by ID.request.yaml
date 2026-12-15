@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/users/1"
+method: GET
+order: 7000

@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/tickets/merge"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "source_ticket_id": 2,
+      "target_ticket_id": 1,
+      "reason": "Duplikat gangguan pada site yang sama"
+    }
+order: 7000

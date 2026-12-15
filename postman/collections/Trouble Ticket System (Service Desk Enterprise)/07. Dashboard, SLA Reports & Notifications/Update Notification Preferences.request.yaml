@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/notifications/preferences"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "in_app_enabled": true,
+      "email_enabled": true
+    }
+order: 9000

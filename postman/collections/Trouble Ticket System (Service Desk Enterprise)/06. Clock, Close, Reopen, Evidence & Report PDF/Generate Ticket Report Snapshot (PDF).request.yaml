@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/tickets/{{ticket_id}}/report"
+method: POST
+scripts:
+  - type: afterResponse
+    code: |-
+      const json = pm.response.json();
+      if (json && json.data && json.data.version) {
+        pm.environment.set('report_version', json.data.version);
+      }
+    language: text/javascript
+order: 13000

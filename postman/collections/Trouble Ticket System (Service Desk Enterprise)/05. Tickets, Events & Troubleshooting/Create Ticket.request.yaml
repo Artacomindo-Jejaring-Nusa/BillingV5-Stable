@@ -1,0 +1,31 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/tickets"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "site_name": "BSI KC Sudirman",
+      "regional_id": 1,
+      "ip_hostname": "10.20.30.40",
+      "service_id": 1,
+      "complaint": "Link VSAT Offline",
+      "contact_name": "Budi",
+      "contact_phone": "08123456789",
+      "segment": "outdoor",
+      "priority": "high",
+      "channel": "whatsapp",
+      "technician_name": "Andi",
+      "technician_phone": "081999888"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const json = pm.response.json();
+      if (json && json.data && json.data.id) {
+        pm.environment.set('ticket_id', json.data.id);
+      }
+    language: text/javascript
+order: 2000

@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/root-causes"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "code": "FIBER_CUT",
+      "name": "Fiber Cut",
+      "category": "Kabel",
+      "is_active": true
+    }
+order: 12000

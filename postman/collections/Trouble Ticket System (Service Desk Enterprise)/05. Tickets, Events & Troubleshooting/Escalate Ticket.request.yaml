@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/tickets/{{ticket_id}}/escalate"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "escalated_to": "NOC Tier 2",
+      "reason": "Butuh pengecekan transponder"
+    }
+order: 5000

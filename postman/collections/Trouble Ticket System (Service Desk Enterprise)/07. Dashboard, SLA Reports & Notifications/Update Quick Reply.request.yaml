@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/quick-replies/1"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "shortcut": "/p",
+      "title": "Konfirmasi Normal",
+      "body": "Jaringan sudah normal kembali.",
+      "is_active": true
+    }
+order: 12000

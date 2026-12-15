@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/sites/import?dry_run=true"
+method: POST
+queryParams:
+  dry_run: "true"
+body:
+  type: formdata
+  content:
+    - type: file
+      key: file
+      src:
+        - ""
+order: 9000

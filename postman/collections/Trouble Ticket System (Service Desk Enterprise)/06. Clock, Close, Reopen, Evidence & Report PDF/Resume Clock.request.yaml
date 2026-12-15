@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/tickets/{{ticket_id}}/clock/resume"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "note": "Listrik menyala, penanganan dilanjutkan"
+    }
+order: 4000

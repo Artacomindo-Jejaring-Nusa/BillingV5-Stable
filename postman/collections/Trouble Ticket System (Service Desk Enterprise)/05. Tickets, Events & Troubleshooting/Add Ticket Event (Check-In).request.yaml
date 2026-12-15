@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/tickets/{{ticket_id}}/events"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "actor_type": "Teknisi",
+      "action_type": "check_in",
+      "description": "Teknisi tiba di lokasi"
+    }
+order: 9000
