@@ -408,7 +408,7 @@ func main() {
 
 	// Perubahan Layanan (upgrade/downgrade terjadwal)
 	perubahanLayananRepo := repository.NewPerubahanLayananRepository(db)
-	perubahanLayananUsecase := usecase.NewPerubahanLayananUsecase(perubahanLayananRepo, langgananRepo, paketLayananRepo, dataTeknisRepo, pelangganRepo)
+	perubahanLayananUsecase := usecase.NewPerubahanLayananUsecase(perubahanLayananRepo, langgananRepo, paketLayananRepo, dataTeknisRepo, pelangganRepo, dataTeknisUsecase)
 	httpDelivery.NewPerubahanLayananHandler(api, perubahanLayananUsecase, authMw)
 
 	// Scheduler

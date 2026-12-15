@@ -12,11 +12,12 @@ import (
 )
 
 type perubahanLayananUsecase struct {
-	repo           domain.PerubahanLayananRepository
-	langgananRepo  domain.LanggananRepository
-	paketRepo      domain.PaketLayananRepository
-	dataTeknisRepo domain.DataTeknisRepository
-	pelangganRepo  domain.PelangganRepository
+	repo              domain.PerubahanLayananRepository
+	langgananRepo     domain.LanggananRepository
+	paketRepo         domain.PaketLayananRepository
+	dataTeknisRepo    domain.DataTeknisRepository
+	pelangganRepo     domain.PelangganRepository
+	dataTeknisUsecase domain.DataTeknisUsecase
 }
 
 func NewPerubahanLayananUsecase(
@@ -25,13 +26,15 @@ func NewPerubahanLayananUsecase(
 	paketRepo domain.PaketLayananRepository,
 	dataTeknisRepo domain.DataTeknisRepository,
 	pelangganRepo domain.PelangganRepository,
+	dataTeknisUsecase domain.DataTeknisUsecase,
 ) domain.PerubahanLayananUsecase {
 	return &perubahanLayananUsecase{
-		repo:           repo,
-		langgananRepo:  langgananRepo,
-		paketRepo:      paketRepo,
-		dataTeknisRepo: dataTeknisRepo,
-		pelangganRepo:  pelangganRepo,
+		repo:              repo,
+		langgananRepo:     langgananRepo,
+		paketRepo:         paketRepo,
+		dataTeknisRepo:    dataTeknisRepo,
+		pelangganRepo:     pelangganRepo,
+		dataTeknisUsecase: dataTeknisUsecase,
 	}
 }
 
@@ -46,6 +49,28 @@ func (u *perubahanLayananUsecase) syncPelangganLayanan(ctx context.Context, pela
 	pel.Layanan = &namaPaket
 	if err := u.pelangganRepo.Update(ctx, pel); err != nil {
 		logger.Warn("Gagal update layanan pelanggan %d: %v", pelangganID, err)
+	}
+}
+
+func (u *perubahanLayananUsecase) syncTechnicalProfile(ctx context.Context, pelangganID uint64, paket *domain.PaketLayanan) {
+	if u.dataTeknisUsecase != nil && paket != nil {
+		if newProf, err := u.dataTeknisUsecase.AutoSyncProfileForPelanggan(ctx, pelangganID, paket); err == nil {
+			if newProf != "" {
+				logger.Info("[PerubahanLayanan] Profile PPPoE pelanggan %d otomatis disesuaikan ke %s", pelangganID, newProf)
+			}
+			return
+		} else {
+			logger.Warn("Gagal auto-sync profile PPPoE pelanggan %d: %v", pelangganID, err)
+		}
+	}
+
+	if u.dataTeknisRepo != nil {
+		if dt, err := u.dataTeknisRepo.GetByPelangganID(ctx, pelangganID); err == nil && dt != nil {
+			dt.MikrotikSyncPending = true
+			if err := u.dataTeknisRepo.Update(ctx, dt); err != nil {
+				logger.Warn("Gagal menandai sinkronisasi Mikrotik pelanggan %d: %v", pelangganID, err)
+			}
+		}
 	}
 }
 
@@ -182,15 +207,7 @@ func (u *perubahanLayananUsecase) apply(ctx context.Context, item *domain.Peruba
 		return nil, err
 	}
 	u.syncPelangganLayanan(ctx, item.PelangganID, paketBaru.NamaPaket)
-
-	if u.dataTeknisRepo != nil {
-		if dt, err := u.dataTeknisRepo.GetByPelangganID(ctx, item.PelangganID); err == nil && dt != nil {
-			dt.MikrotikSyncPending = true
-			if err := u.dataTeknisRepo.Update(ctx, dt); err != nil {
-				logger.Warn("Gagal menandai sinkronisasi Mikrotik pelanggan %d: %v", item.PelangganID, err)
-			}
-		}
-	}
+	u.syncTechnicalProfile(ctx, item.PelangganID, paketBaru)
 
 	now := time.Now()
 	item.Status = statusAfter
@@ -288,13 +305,7 @@ func (u *perubahanLayananUsecase) ReturnDue(ctx context.Context) (int, error) {
 			continue
 		}
 		u.syncPelangganLayanan(ctx, item.PelangganID, paketLama.NamaPaket)
-
-		if u.dataTeknisRepo != nil {
-			if dt, err := u.dataTeknisRepo.GetByPelangganID(ctx, item.PelangganID); err == nil && dt != nil {
-				dt.MikrotikSyncPending = true
-				_ = u.dataTeknisRepo.Update(ctx, dt)
-			}
-		}
+		u.syncTechnicalProfile(ctx, item.PelangganID, paketLama)
 
 		item.Status = domain.PerubahanStatusSelesai
 		if err := u.repo.Update(ctx, &item); err != nil {
