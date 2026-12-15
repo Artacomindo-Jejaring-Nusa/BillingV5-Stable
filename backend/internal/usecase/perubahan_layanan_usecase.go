@@ -16,6 +16,7 @@ type perubahanLayananUsecase struct {
 	langgananRepo  domain.LanggananRepository
 	paketRepo      domain.PaketLayananRepository
 	dataTeknisRepo domain.DataTeknisRepository
+	pelangganRepo  domain.PelangganRepository
 }
 
 func NewPerubahanLayananUsecase(
@@ -23,12 +24,28 @@ func NewPerubahanLayananUsecase(
 	langgananRepo domain.LanggananRepository,
 	paketRepo domain.PaketLayananRepository,
 	dataTeknisRepo domain.DataTeknisRepository,
+	pelangganRepo domain.PelangganRepository,
 ) domain.PerubahanLayananUsecase {
 	return &perubahanLayananUsecase{
 		repo:           repo,
 		langgananRepo:  langgananRepo,
 		paketRepo:      paketRepo,
 		dataTeknisRepo: dataTeknisRepo,
+		pelangganRepo:  pelangganRepo,
+	}
+}
+
+func (u *perubahanLayananUsecase) syncPelangganLayanan(ctx context.Context, pelangganID uint64, namaPaket string) {
+	if u.pelangganRepo == nil || namaPaket == "" {
+		return
+	}
+	pel, err := u.pelangganRepo.GetByID(ctx, pelangganID)
+	if err != nil || pel == nil {
+		return
+	}
+	pel.Layanan = &namaPaket
+	if err := u.pelangganRepo.Update(ctx, pel); err != nil {
+		logger.Warn("Gagal update layanan pelanggan %d: %v", pelangganID, err)
 	}
 }
 
@@ -164,6 +181,7 @@ func (u *perubahanLayananUsecase) apply(ctx context.Context, item *domain.Peruba
 	if err := u.langgananRepo.Update(ctx, langganan); err != nil {
 		return nil, err
 	}
+	u.syncPelangganLayanan(ctx, item.PelangganID, paketBaru.NamaPaket)
 
 	if u.dataTeknisRepo != nil {
 		if dt, err := u.dataTeknisRepo.GetByPelangganID(ctx, item.PelangganID); err == nil && dt != nil {
@@ -192,7 +210,11 @@ func (u *perubahanLayananUsecase) Apply(ctx context.Context, id uint64) (*domain
 	if item.Status != domain.PerubahanStatusPending {
 		return nil, errors.New("hanya perubahan berstatus pending yang bisa diterapkan")
 	}
-	return u.apply(ctx, item, domain.PerubahanStatusDiterapkan)
+	statusAfter := domain.PerubahanStatusDiterapkan
+	if item.TglKembali == nil {
+		statusAfter = domain.PerubahanStatusSelesai
+	}
+	return u.apply(ctx, item, statusAfter)
 }
 
 func (u *perubahanLayananUsecase) Cancel(ctx context.Context, id uint64) error {
@@ -265,6 +287,7 @@ func (u *perubahanLayananUsecase) ReturnDue(ctx context.Context) (int, error) {
 			logger.Warn("Gagal update langganan %d: %v", langganan.ID, err)
 			continue
 		}
+		u.syncPelangganLayanan(ctx, item.PelangganID, paketLama.NamaPaket)
 
 		if u.dataTeknisRepo != nil {
 			if dt, err := u.dataTeknisRepo.GetByPelangganID(ctx, item.PelangganID); err == nil && dt != nil {

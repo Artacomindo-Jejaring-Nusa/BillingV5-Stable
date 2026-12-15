@@ -99,7 +99,7 @@ func (r *perubahanLayananRepository) GetDueToReturn(ctx context.Context) ([]doma
 func (r *perubahanLayananRepository) CountPending(ctx context.Context) (int64, error) {
 	var total int64
 	err := r.db.WithContext(ctx).Model(&domain.PerubahanLayanan{}).
-		Where("status IN ?", []string{domain.PerubahanStatusPending, domain.PerubahanStatusDiterapkan}).
+		Where("status = ?", domain.PerubahanStatusPending).
 		Count(&total).Error
 	return total, err
 }

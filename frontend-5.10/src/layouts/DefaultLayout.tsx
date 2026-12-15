@@ -260,7 +260,7 @@ export function DefaultLayout() {
       clearInterval(interval)
       window.removeEventListener('refresh-perubahan-count', onRefreshPerubahan)
     }
-  }, [fetchBadges])
+  }, [fetchBadges, location.pathname])
 
   const { notifications, toast, dismissToast, markAsRead, markAllAsRead } = useNotifications({
     token,
