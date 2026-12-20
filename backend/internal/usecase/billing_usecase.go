@@ -29,6 +29,7 @@ import (
 	"github.com/go-routeros/routeros"
 	"github.com/xuri/excelize/v2"
 	"gorm.io/gorm"
+	"gorm.io/plugin/dbresolver"
 )
 
 type billingUsecase struct {
@@ -1780,12 +1781,23 @@ func (u *billingUsecase) AutoSuspend(ctx context.Context) error {
 					continue
 				}
 
-				// Proteksi Kritis: Cek apakah pelanggan sudah memiliki invoice LUNAS untuk siklus/bulan yang sama
+				// Proteksi Kritis 1: Re-check status invoice saat ini langsung dari Master DB
+				// agar tidak men-suspend pelanggan yang baru saja membayar saat batch AutoSuspend berjalan.
+				var currentInvoiceStatus string
+				if errCur := db.WithContext(ctx).Clauses(dbresolver.Write).
+					Model(&domain.Invoice{}).
+					Where("id = ? AND deleted_at IS NULL", inv.ID).
+					Select("status_invoice").
+					Scan(&currentInvoiceStatus).Error; errCur != nil || !strings.EqualFold(currentInvoiceStatus, "Belum Bayar") {
+					continue
+				}
+
+				// Proteksi Kritis 2: Cek apakah pelanggan sudah memiliki invoice LUNAS untuk siklus/bulan yang sama
 				startMonth := time.Date(invDueDate.Year(), invDueDate.Month(), 1, 0, 0, 0, 0, loc)
 				endMonth := time.Date(invDueDate.Year(), invDueDate.Month()+1, 0, 23, 59, 59, 0, loc)
 				var paidCount int64
-				errPaid := db.WithContext(ctx).Model(&domain.Invoice{}).
-					Where("pelanggan_id = ? AND status_invoice = ? AND id != ?", inv.PelangganID, "Lunas", inv.ID).
+				errPaid := db.WithContext(ctx).Clauses(dbresolver.Write).Model(&domain.Invoice{}).
+					Where("pelanggan_id = ? AND status_invoice = ? AND id != ? AND deleted_at IS NULL", inv.PelangganID, "Lunas", inv.ID).
 					Where("tgl_jatuh_tempo BETWEEN ? AND ?", startMonth, endMonth).
 					Count(&paidCount).Error
 				if errPaid == nil && paidCount > 0 {
