@@ -2010,6 +2010,9 @@ func (u *billingUsecase) VerifyPayments(ctx context.Context) error {
 		if inv.XenditID == nil || *inv.XenditID == "" {
 			continue
 		}
+		if inv.XenditStatus == "not_found" {
+			continue
+		}
 
 		// Preload/get pelanggan full relation if not preloaded (GetAll preloads Pelanggan)
 		pelanggan := inv.Pelanggan
@@ -2029,6 +2032,12 @@ func (u *billingUsecase) VerifyPayments(ctx context.Context) error {
 
 		xResp, err := u.getXenditInvoice(ctx, *inv.XenditID, pelanggan)
 		if err != nil {
+			if strings.Contains(err.Error(), "INVOICE_NOT_FOUND_ERROR") {
+				inv.XenditStatus = "not_found"
+				_ = u.invoiceRepo.Update(ctx, &inv)
+				u.logSystem(ctx, "WARN", fmt.Sprintf("VerifyPayments: Invoice %s (Xendit ID: %s) tidak ditemukan di Xendit (404). Ditandai 'not_found' agar tidak dicek ulang setiap jam.", inv.InvoiceNumber, *inv.XenditID))
+				continue
+			}
 			u.logSystem(ctx, "ERROR", fmt.Sprintf("VerifyPayments: Gagal fetch status Xendit untuk Invoice %s (Xendit ID: %s): %v", inv.InvoiceNumber, *inv.XenditID, err))
 			continue
 		}
