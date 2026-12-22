@@ -1692,6 +1692,54 @@ func matchONUToCustomer(onu *domain.ZTEONUInfo, dt *domain.DataTeknis) bool {
 	return false
 }
 
+func (u *dataTeknisUsecase) GetLiveTraffic(ctx context.Context, id uint64) (*domain.PPPoELiveTraffic, error) {
+	dt, err := u.dataTeknisRepo.GetByID(ctx, id)
+	if err != nil || dt == nil {
+		return nil, fmt.Errorf("data teknis not found")
+	}
+
+	var serverID uint64
+	if dt.MikrotikServerID != nil && *dt.MikrotikServerID != 0 {
+		serverID = *dt.MikrotikServerID
+	} else if dt.Pelanggan != nil && dt.Pelanggan.MikrotikServerID != nil && *dt.Pelanggan.MikrotikServerID != 0 {
+		serverID = *dt.Pelanggan.MikrotikServerID
+	} else if dt.PelangganID > 0 && u.pelangganRepo != nil {
+		if pel, err := u.pelangganRepo.GetByID(ctx, dt.PelangganID); err == nil && pel != nil && pel.MikrotikServerID != nil {
+			serverID = *pel.MikrotikServerID
+		}
+	}
+	if serverID == 0 {
+		return nil, errors.New("mikrotik server belum diatur untuk pelanggan ini")
+	}
+
+	var result *domain.PPPoELiveTraffic
+	err = u.executeRouterOS(ctx, serverID, func(client *routeros.Client) error {
+		t, err := mikrotik.GetPPPoELiveTraffic(client, dt.IDPelanggan)
+		if err != nil {
+			return err
+		}
+		result = &domain.PPPoELiveTraffic{
+			Online:    t.Online,
+			Username:  t.Username,
+			Interface: t.Interface,
+			Address:   t.Address,
+			CallerID:  t.CallerID,
+			Uptime:    t.Uptime,
+			Service:   t.Service,
+			TxBps:     t.TxBps,
+			RxBps:     t.RxBps,
+			TxBytes:   t.TxBytes,
+			RxBytes:   t.RxBytes,
+			Timestamp: t.Timestamp,
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("gagal mengambil traffic live dari Mikrotik: %w", err)
+	}
+	return result, nil
+}
+
 func (u *dataTeknisUsecase) GetLiveONU(ctx context.Context, id uint64) (*domain.ZTEONUDetail, error) {
 	dt, err := u.dataTeknisRepo.GetByID(ctx, id)
 	if err != nil {

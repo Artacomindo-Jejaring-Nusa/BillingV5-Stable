@@ -1,5 +1,15 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import {
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip as RechartsTooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
+import {
   Activity,
   ChevronDown,
   ChevronUp,
@@ -84,6 +94,43 @@ interface SelectOption {
   id: number
   nama: string
   layanan?: string
+}
+
+interface LiveTrafficData {
+  online: boolean
+  username: string
+  interface: string
+  address: string
+  caller_id: string
+  uptime: string
+  service: string
+  tx_bps: number
+  rx_bps: number
+  tx_bytes: number
+  rx_bytes: number
+  timestamp: number
+}
+
+interface TrafficPoint {
+  time: string
+  downloadMbps: number
+  uploadMbps: number
+  txBps: number
+  rxBps: number
+}
+
+function formatBps(bps: number): string {
+  if (!bps || bps <= 0) return '0 bps'
+  if (bps >= 1_000_000) return `${(bps / 1_000_000).toFixed(2)} Mbps`
+  if (bps >= 1_000) return `${(bps / 1_000).toFixed(1)} Kbps`
+  return `${Math.round(bps)} bps`
+}
+
+function formatBytes(bytes: number): string {
+  if (!bytes || bytes <= 0) return '0 B'
+  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+  const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1)
+  return `${(bytes / Math.pow(1024, i)).toFixed(i >= 2 ? 2 : 0)} ${units[i]}`
 }
 
 const MIKROTIK_VLAN_INFO = [
@@ -206,10 +253,75 @@ export function DataTeknisView() {
   const paketLayananRef = useRef<Array<{ id: number; nama_paket: string }>>([])
 
   const [deleteTarget, setDeleteTarget] = useState<DataTeknisItem | null>(null)
+  const [viewTarget, setViewTarget] = useState<DataTeknisItem | null>(null)
+  const [liveTraffic, setLiveTraffic] = useState<LiveTrafficData | null>(null)
+  const [trafficHistory, setTrafficHistory] = useState<TrafficPoint[]>([])
+  const [trafficError, setTrafficError] = useState('')
+  const [trafficLoading, setTrafficLoading] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [importFile, setImportFile] = useState<File | null>(null)
   const [importing, setImporting] = useState(false)
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+
+  useEffect(() => {
+    if (!viewTarget) {
+      setLiveTraffic(null)
+      setTrafficHistory([])
+      setTrafficError('')
+      setTrafficLoading(false)
+      return
+    }
+
+    let cancelled = false
+    setLiveTraffic(null)
+    setTrafficHistory([])
+    setTrafficError('')
+    setTrafficLoading(true)
+
+    const pollTraffic = async () => {
+      try {
+        const res = await apiClient.get(`/data_teknis/${viewTarget.id}/live-traffic`, {
+          headers: { 'X-Silent': 'true' },
+        })
+        if (cancelled) return
+        const payload = res.data?.data as LiveTrafficData | undefined
+        if (payload) {
+          setLiveTraffic(payload)
+          setTrafficError('')
+          const label = new Date(payload.timestamp || Date.now()).toLocaleTimeString('id-ID', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          })
+          setTrafficHistory((prev) => [
+            ...prev.slice(-19),
+            {
+              time: label,
+              downloadMbps: Number(((payload.tx_bps || 0) / 1_000_000).toFixed(2)),
+              uploadMbps: Number(((payload.rx_bps || 0) / 1_000_000).toFixed(2)),
+              txBps: payload.tx_bps || 0,
+              rxBps: payload.rx_bps || 0,
+            },
+          ])
+        }
+      } catch (err: unknown) {
+        if (cancelled) return
+        const msg =
+          (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
+          'Gagal mengambil traffic dari MikroTik.'
+        setTrafficError(msg)
+      } finally {
+        if (!cancelled) setTrafficLoading(false)
+      }
+    }
+
+    void pollTraffic()
+    const timer = setInterval(() => void pollTraffic(), 2500)
+    return () => {
+      cancelled = true
+      clearInterval(timer)
+    }
+  }, [viewTarget])
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -942,6 +1054,16 @@ export function DataTeknisView() {
                           </TableCell>
                           <TableCell className="px-4 py-3.5 text-right whitespace-nowrap">
                             <div className="inline-flex items-center gap-1">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setViewTarget(dt)}
+                                className="h-8 text-xs"
+                                title="Lihat detail & traffic live"
+                              >
+                                <Eye className="mr-1 h-3.5 w-3.5" />
+                                View
+                              </Button>
                               {canEdit && (
                                 <Button size="sm" variant="outline" onClick={() => openEdit(dt)} className="h-8 text-xs">
                                   <Edit className="mr-1 h-3.5 w-3.5" />
@@ -1728,6 +1850,156 @@ export function DataTeknisView() {
               )}
             </div>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Detail & Live Traffic Dialog */}
+      <Dialog open={!!viewTarget} onOpenChange={(o) => !o && setViewTarget(null)}>
+        <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex flex-wrap items-center gap-2">
+              <span>{viewTarget?.pelanggan?.nama || `Pelanggan #${viewTarget?.pelanggan_id}`}</span>
+              {liveTraffic && (
+                <Badge
+                  variant={liveTraffic.online ? 'default' : 'secondary'}
+                  className={liveTraffic.online ? 'bg-emerald-600 hover:bg-emerald-600 text-white' : ''}
+                >
+                  {liveTraffic.online ? 'Online' : 'Offline'}
+                </Badge>
+              )}
+            </DialogTitle>
+            <DialogDescription>
+              PPPoE: <span className="font-mono">{viewTarget?.id_pelanggan || '-'}</span> • Monitoring traffic live setiap 2,5 detik dari MikroTik.
+            </DialogDescription>
+          </DialogHeader>
+
+          {viewTarget && (
+            <div className="space-y-4">
+              {/* Data Pelanggan & Teknis */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border p-3.5 text-xs">
+                <div className="space-y-1.5">
+                  <div className="font-semibold text-sm text-foreground">Data Pelanggan</div>
+                  <div>
+                    <span className="text-muted-foreground">Nama:</span>{' '}
+                    <span className="font-medium">{viewTarget.pelanggan?.nama || '-'}</span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">Layanan:</span>{' '}
+                    <span className="font-medium">{viewTarget.pelanggan?.layanan || '-'}</span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">Alamat:</span>{' '}
+                    <span className="font-medium">{viewTarget.pelanggan?.alamat || '-'}</span>
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <div className="font-semibold text-sm text-foreground">Data Teknis</div>
+                  <div>
+                    <span className="text-muted-foreground">PPPoE / Password:</span>{' '}
+                    <span className="font-mono font-medium">
+                      {viewTarget.id_pelanggan || '-'} / {viewTarget.password_pppoe || '-'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">Profile / VLAN:</span>{' '}
+                    <span className="font-medium">
+                      {viewTarget.profile_pppoe || '-'} • VLAN {viewTarget.id_vlan || '-'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">IP / OLT:</span>{' '}
+                    <span className="font-mono font-medium">{viewTarget.ip_pelanggan || '-'}</span> •{' '}
+                    <span className="font-medium">{viewTarget.olt || '-'}</span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">Uptime / MAC:</span>{' '}
+                    <span className="font-medium">
+                      {liveTraffic?.online ? `${liveTraffic.uptime || '-'} • ${liveTraffic.caller_id || '-'}` : '-'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Live Rate Summary */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-lg border border-sky-200 bg-sky-50/70 dark:border-sky-900 dark:bg-sky-950/30 p-3">
+                  <div className="text-[11px] text-muted-foreground">Download (TX ke Pelanggan)</div>
+                  <div className="text-xl font-bold text-sky-700 dark:text-sky-300 mt-0.5">
+                    {formatBps(liveTraffic?.tx_bps || 0)}
+                  </div>
+                  <div className="text-[11px] text-muted-foreground mt-1">
+                    Total sesi: <span className="font-semibold text-foreground">{formatBytes(liveTraffic?.tx_bytes || 0)}</span>
+                  </div>
+                </div>
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 dark:border-emerald-900 dark:bg-emerald-950/30 p-3">
+                  <div className="text-[11px] text-muted-foreground">Upload (RX dari Pelanggan)</div>
+                  <div className="text-xl font-bold text-emerald-700 dark:text-emerald-300 mt-0.5">
+                    {formatBps(liveTraffic?.rx_bps || 0)}
+                  </div>
+                  <div className="text-[11px] text-muted-foreground mt-1">
+                    Total sesi: <span className="font-semibold text-foreground">{formatBytes(liveTraffic?.rx_bytes || 0)}</span>
+                  </div>
+                </div>
+              </div>
+
+              {trafficError && (
+                <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                  {trafficError}
+                </div>
+              )}
+
+              {/* Live Traffic Chart */}
+              <div className="rounded-lg border p-3.5">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="text-xs font-semibold">Grafik Traffic Live (Mbps)</div>
+                  {trafficLoading && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
+                </div>
+                {trafficHistory.length === 0 ? (
+                  <div className="h-56 flex items-center justify-center text-xs text-muted-foreground">
+                    {trafficLoading ? 'Mengambil data traffic dari MikroTik...' : 'Belum ada data traffic.'}
+                  </div>
+                ) : (
+                  <div className="h-56 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={trafficHistory} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                        <XAxis dataKey="time" tick={{ fontSize: 10 }} />
+                        <YAxis tick={{ fontSize: 10 }} unit=" Mbps" />
+                        <RechartsTooltip
+                          formatter={(value, name) => [`${Number(value).toFixed(2)} Mbps`, name]}
+                        />
+                        <Legend wrapperStyle={{ fontSize: '12px' }} />
+                        <Line
+                          type="monotone"
+                          dataKey="downloadMbps"
+                          name="Download"
+                          stroke="#0284c7"
+                          strokeWidth={2}
+                          dot={false}
+                          isAnimationActive={false}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="uploadMbps"
+                          name="Upload"
+                          stroke="#16a34a"
+                          strokeWidth={2}
+                          dot={false}
+                          isAnimationActive={false}
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setViewTarget(null)}>
+              Tutup
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 

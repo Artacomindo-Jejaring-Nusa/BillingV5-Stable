@@ -55,6 +55,7 @@ func NewDataTeknisHandler(r *gin.RouterGroup, du domain.DataTeknisUsecase, authM
 		g.GET("/template/csv", handler.DownloadCSVTemplate)
 		g.POST("/upload-speedtest", handler.UploadSpeedtest)
 		g.GET("/:id/live-onu", handler.GetLiveONU)
+		g.GET("/:id/live-traffic", handler.GetLiveTraffic)
 		g.POST("/:id/sync-onu-power", handler.SyncLiveOnuPower)
 		g.GET("/detected-onus", handler.GetDetectedONUs)
 		g.POST("/bulk-sync-olt", handler.BulkSyncOLT)
@@ -521,6 +522,26 @@ func (h *DataTeknisHandler) GetLiveONU(c *gin.Context) {
 		"code":   200,
 		"status": "success",
 		"data":   detail,
+	})
+}
+
+func (h *DataTeknisHandler) GetLiveTraffic(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid ID format"})
+		return
+	}
+
+	traffic, err := h.dataTeknisUsecase.GetLiveTraffic(c.Request.Context(), id)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"code":   200,
+		"status": "success",
+		"data":   traffic,
 	})
 }
 

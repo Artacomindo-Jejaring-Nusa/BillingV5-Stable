@@ -73,9 +73,26 @@ type DataTeknisUsecase interface {
 	Export(ctx context.Context, format string, filters DataTeknisFilterParams) ([]byte, string, error)
 	AutoSyncProfileForPelanggan(ctx context.Context, pelangganID uint64, paket *PaketLayanan) (string, error)
 	GetLiveONU(ctx context.Context, id uint64) (*ZTEONUDetail, error)
+	GetLiveTraffic(ctx context.Context, id uint64) (*PPPoELiveTraffic, error)
 	SyncLiveOnuPower(ctx context.Context, id uint64, power float64) error
 	GetDetectedONUs(ctx context.Context, oltName string, pon int, board int) ([]ZTEONUInfo, error)
 	BulkSyncOLT(ctx context.Context, oltName string) (*BulkSyncResult, error)
+}
+
+// PPPoELiveTraffic holds live active session info and traffic rates from MikroTik RouterOS.
+type PPPoELiveTraffic struct {
+	Online    bool   `json:"online"`
+	Username  string `json:"username"`
+	Interface string `json:"interface"`
+	Address   string `json:"address"`
+	CallerID  string `json:"caller_id"`
+	Uptime    string `json:"uptime"`
+	Service   string `json:"service"`
+	TxBps     int64  `json:"tx_bps"`
+	RxBps     int64  `json:"rx_bps"`
+	TxBytes   int64  `json:"tx_bytes"`
+	RxBytes   int64  `json:"rx_bytes"`
+	Timestamp int64  `json:"timestamp"`
 }
 
 // BulkSyncResult represents the summary response of bulk OLT synchronization.

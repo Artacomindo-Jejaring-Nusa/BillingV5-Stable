@@ -3,6 +3,7 @@ package mikrotik
 import (
 	"fmt"
 	"net"
+	"strconv"
 	"strings"
 	"time"
 
@@ -203,4 +204,80 @@ func TestConnection(host string, port int, username, password string, timeout ti
 	}
 
 	return identity, rosVersion, nil
+}
+
+// PPPoELiveTraffic holds live active session info and traffic rates from RouterOS.
+type PPPoELiveTraffic struct {
+	Online    bool   `json:"online"`
+	Username  string `json:"username"`
+	Interface string `json:"interface"`
+	Address   string `json:"address"`
+	CallerID  string `json:"caller_id"`
+	Uptime    string `json:"uptime"`
+	Service   string `json:"service"`
+	TxBps     int64  `json:"tx_bps"`   // Download toward subscriber
+	RxBps     int64  `json:"rx_bps"`   // Upload from subscriber
+	TxBytes   int64  `json:"tx_bytes"` // Total downloaded bytes in active session
+	RxBytes   int64  `json:"rx_bytes"` // Total uploaded bytes in active session
+	Timestamp int64  `json:"timestamp"`
+}
+
+// GetPPPoELiveTraffic queries /ppp/active/print and /interface/monitor-traffic once for a PPPoE user.
+func GetPPPoELiveTraffic(client *routeros.Client, username string) (*PPPoELiveTraffic, error) {
+	nowMs := time.Now().UnixMilli()
+	name := strings.TrimSpace(username)
+	res := &PPPoELiveTraffic{
+		Online:    false,
+		Username:  name,
+		Timestamp: nowMs,
+	}
+	if name == "" {
+		return res, nil
+	}
+
+	activeReply, err := client.Run("/ppp/active/print", "?name="+name)
+	if err != nil {
+		return nil, err
+	}
+	if len(activeReply.Re) == 0 {
+		return res, nil
+	}
+
+	active := activeReply.Re[0].Map
+	res.Online = true
+	res.Address = active["address"]
+	res.CallerID = active["caller-id"]
+	res.Uptime = active["uptime"]
+	res.Service = active["service"]
+
+	iface := active["interface"]
+	if iface == "" {
+		iface = fmt.Sprintf("<pppoe-%s>", name)
+	}
+	res.Interface = iface
+
+	trafficReply, err := client.Run("/interface/monitor-traffic", "=interface="+iface, "=once=")
+	if err == nil && len(trafficReply.Re) > 0 {
+		t := trafficReply.Re[0].Map
+		if tx, err := strconv.ParseInt(t["tx-bits-per-second"], 10, 64); err == nil {
+			res.TxBps = tx
+		}
+		if rx, err := strconv.ParseInt(t["rx-bits-per-second"], 10, 64); err == nil {
+			res.RxBps = rx
+		}
+	}
+
+	// Read cumulative session bytes from the dynamic PPPoE interface
+	ifaceReply, err := client.Run("/interface/print", "?name="+iface)
+	if err == nil && len(ifaceReply.Re) > 0 {
+		ifInfo := ifaceReply.Re[0].Map
+		if txBytes, err := strconv.ParseInt(ifInfo["tx-byte"], 10, 64); err == nil {
+			res.TxBytes = txBytes
+		}
+		if rxBytes, err := strconv.ParseInt(ifInfo["rx-byte"], 10, 64); err == nil {
+			res.RxBytes = rxBytes
+		}
+	}
+
+	return res, nil
 }
