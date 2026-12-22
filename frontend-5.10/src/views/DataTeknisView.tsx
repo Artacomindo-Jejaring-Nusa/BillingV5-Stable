@@ -1,9 +1,9 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import {
+  Area,
+  AreaChart,
   CartesianGrid,
   Legend,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip as RechartsTooltip,
   XAxis,
@@ -294,7 +294,7 @@ export function DataTeknisView() {
             second: '2-digit',
           })
           setTrafficHistory((prev) => [
-            ...prev.slice(-19),
+            ...prev.slice(-29),
             {
               time: label,
               downloadMbps: Number(((payload.tx_bps || 0) / 1_000_000).toFixed(2)),
@@ -1959,35 +1959,47 @@ export function DataTeknisView() {
                     {trafficLoading ? 'Mengambil data traffic dari MikroTik...' : 'Belum ada data traffic.'}
                   </div>
                 ) : (
-                  <div className="h-56 w-full">
+                  <div className="h-60 w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={trafficHistory} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                        <XAxis dataKey="time" tick={{ fontSize: 10 }} />
-                        <YAxis tick={{ fontSize: 10 }} unit=" Mbps" />
+                      <AreaChart data={trafficHistory} margin={{ top: 10, right: 12, left: -12, bottom: 0 }}>
+                        <defs>
+                          <linearGradient id="fillDownload" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="#0284c7" stopOpacity={0.4} />
+                            <stop offset="95%" stopColor="#0284c7" stopOpacity={0.04} />
+                          </linearGradient>
+                          <linearGradient id="fillUpload" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="#16a34a" stopOpacity={0.42} />
+                            <stop offset="95%" stopColor="#16a34a" stopOpacity={0.05} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.28} />
+                        <XAxis dataKey="time" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
+                        <YAxis tick={{ fontSize: 10 }} tickLine={false} axisLine={false} unit=" Mbps" />
                         <RechartsTooltip
                           formatter={(value, name) => [`${Number(value).toFixed(2)} Mbps`, name]}
                         />
                         <Legend wrapperStyle={{ fontSize: '12px' }} />
-                        <Line
-                          type="monotone"
+                        <Area
+                          type="linear"
                           dataKey="downloadMbps"
                           name="Download"
                           stroke="#0284c7"
-                          strokeWidth={2}
+                          strokeWidth={1.75}
+                          fill="url(#fillDownload)"
                           dot={false}
                           isAnimationActive={false}
                         />
-                        <Line
-                          type="monotone"
+                        <Area
+                          type="linear"
                           dataKey="uploadMbps"
                           name="Upload"
                           stroke="#16a34a"
-                          strokeWidth={2}
+                          strokeWidth={1.75}
+                          fill="url(#fillUpload)"
                           dot={false}
                           isAnimationActive={false}
                         />
-                      </LineChart>
+                      </AreaChart>
                     </ResponsiveContainer>
                   </div>
                 )}
