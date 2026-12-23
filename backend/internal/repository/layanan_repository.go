@@ -133,10 +133,11 @@ func (r *layananRepository) GetActiveForCluster(ctx context.Context, cluster str
 	// Get diskon with highest percentage active for cluster on given date
 	// Using more flexible matching: case-insensitive and trimming
 	clusterClean := strings.TrimSpace(cluster)
+	dateOnly := checkDate.Format("2006-01-02")
 	err := r.db.WithContext(ctx).
 		Where("(LOWER(TRIM(cluster)) = LOWER(?) OR ? LIKE CONCAT('%', cluster, '%')) AND is_active = ?", clusterClean, clusterClean, true).
-		Where("(tgl_mulai IS NULL OR tgl_mulai <= ?)", checkDate).
-		Where("(tgl_selesai IS NULL OR tgl_selesai >= ?)", checkDate).
+		Where("(tgl_mulai IS NULL OR DATE(tgl_mulai) <= ?)", dateOnly).
+		Where("(tgl_selesai IS NULL OR DATE(tgl_selesai) >= ?)", dateOnly).
 		Order("persentase_diskon DESC").
 		First(&diskon).Error
 

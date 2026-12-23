@@ -154,8 +154,11 @@ export function DiskonView() {
       }
       await fetchDiskon()
       setFormOpen(false)
-    } catch {
-      setFormError('Gagal menyimpan diskon.')
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
+        'Gagal menyimpan diskon.'
+      setFormError(msg)
     } finally {
       setSaving(false)
     }
@@ -369,26 +372,32 @@ export function DiskonView() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>
+                <Label htmlFor="cluster_diskon">
                   Cluster / Alamat <span className="text-destructive">*</span>
                 </Label>
-                <Select
+                <Input
+                  id="cluster_diskon"
+                  list="diskon-cluster-options"
                   value={form.cluster || ''}
-                  onValueChange={(v) => setForm({ ...form, cluster: v })}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Pilih Cluster / Alamat" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {clusters.map((c) => (
-                      <SelectItem key={c} value={c}>
-                        {c}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  onChange={(e) => setForm({ ...form, cluster: e.target.value })}
+                  placeholder="Pilih atau ketik cluster..."
+                />
+                <datalist id="diskon-cluster-options">
+                  {clusters.map((c) => (
+                    <option key={c} value={c} />
+                  ))}
+                </datalist>
               </div>
             </div>
+            <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={Boolean(form.is_active)}
+                onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
+                className="accent-primary h-4 w-4"
+              />
+              <span>Status Aktif</span>
+            </label>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="tgl_mulai_d">Tanggal Mulai</Label>
