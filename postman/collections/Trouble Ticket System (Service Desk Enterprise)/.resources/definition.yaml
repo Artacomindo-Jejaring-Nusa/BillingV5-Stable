@@ -1,0 +1,8 @@
+$kind: collection
+description: Dokumentasi & Koleksi Pengujian API Backend Trouble Ticket System (PT. Artacomindo Jejaring Nusa) - Fase 1 s/d Fase 4.
+auth:
+  - id: 2f4ebfca-cda7-4aa2-bf98-aaf39ec35dda
+    type: bearer
+    name: bearer auth
+    credentials:
+      token: "{{access_token}}"

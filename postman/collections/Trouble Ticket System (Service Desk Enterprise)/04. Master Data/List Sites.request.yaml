@@ -1,0 +1,7 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/sites?limit=20&offset=0"
+method: GET
+queryParams:
+  limit: "20"
+  offset: "0"
+order: 6000

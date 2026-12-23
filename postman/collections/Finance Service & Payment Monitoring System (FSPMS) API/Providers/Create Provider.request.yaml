@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/providers"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{token}}
+body:
+  type: text
+  content: |-
+    {
+      "provider_code": "PROV-001",
+      "provider_name": "Biznet Networks",
+      "contact": "Budi Santoso",
+      "email": "billing@biznet.com",
+      "phone": "021-57998888",
+      "address": "Jakarta Central",
+      "status": "ACTIVE"
+    }
+order: 2000

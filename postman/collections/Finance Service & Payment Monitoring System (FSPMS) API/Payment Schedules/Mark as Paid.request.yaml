@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/payment-schedules/mark-as-paid"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{token}}
+body:
+  type: text
+  content: |-
+    {
+      "schedule_id": "<INSERT_SCHEDULE_UUID_HERE>",
+      "payment_date": "2026-08-22",
+      "payment_amount": 15000000.00,
+      "payment_reference": "TRX-BCA-88991122",
+      "payment_method": "Bank Transfer",
+      "notes": "Full payment for August 2026"
+    }
+order: 2000

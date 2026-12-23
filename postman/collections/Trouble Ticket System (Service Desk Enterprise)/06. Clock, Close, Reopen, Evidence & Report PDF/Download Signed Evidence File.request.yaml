@@ -1,0 +1,6 @@
+$kind: http-request
+url: "{{base_url}}{{signed_url}}"
+method: GET
+auth:
+  type: noauth
+order: 9000

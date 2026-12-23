@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/quick-replies/1"
+method: DELETE
+order: 13000

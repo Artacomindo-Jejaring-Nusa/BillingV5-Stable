@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/tickets/{{ticket_id}}"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "site_name": "BSI KC Sudirman",
+      "complaint": "Link VSAT Intermittent",
+      "segment": "outdoor",
+      "priority": "critical",
+      "channel": "whatsapp",
+      "technician_name": "Andi",
+      "technician_phone": "081999888"
+    }
+order: 4000

@@ -1,0 +1,7 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/auth/login-history?limit=20&offset=0"
+method: GET
+queryParams:
+  limit: "20"
+  offset: "0"
+order: 14000

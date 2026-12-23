@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/customers"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{token}}
+body:
+  type: text
+  content: |-
+    {
+      "customer_code": "CUST-001",
+      "customer_name": "PT Telekomunikasi Indonesia",
+      "contact": "08123456789",
+      "status": "ACTIVE",
+      "notes": "Main enterprise client"
+    }
+order: 2000

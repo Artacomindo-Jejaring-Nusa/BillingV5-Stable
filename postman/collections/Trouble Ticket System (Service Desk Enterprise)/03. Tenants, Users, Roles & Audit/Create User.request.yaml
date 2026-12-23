@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/users"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "name": "NOC Engineer 1",
+      "email": "noc1@ajnusa.com",
+      "phone": "081234567890",
+      "division": "NOC",
+      "password": "NocUser@2026!",
+      "is_active": true,
+      "role_ids": [
+        3
+      ]
+    }
+order: 6000

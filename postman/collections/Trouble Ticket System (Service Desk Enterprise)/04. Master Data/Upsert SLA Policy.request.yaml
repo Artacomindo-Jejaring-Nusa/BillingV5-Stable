@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/sla-policies"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "service_id": null,
+      "priority": "critical",
+      "response_time_minutes": 10,
+      "resolution_time_minutes": 120,
+      "business_hours_only": false,
+      "is_active": true
+    }
+order: 16000

@@ -1,0 +1,32 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "email": "admin@ajnusa.com",
+      "password": "Artacom@2026!"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      const json = pm.response.json();
+      if (json && json.data) {
+        if (json.data.tokens) {
+          pm.environment.set('access_token', json.data.tokens.access_token);
+          pm.environment.set('refresh_token', json.data.tokens.refresh_token);
+        } else if (json.data.access_token) {
+          pm.environment.set('access_token', json.data.access_token);
+          pm.environment.set('refresh_token', json.data.refresh_token);
+        }
+        if (json.data.challenge_token) {
+          pm.environment.set('challenge_token', json.data.challenge_token);
+        }
+      }
+    language: text/javascript
+order: 1000

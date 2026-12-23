@@ -1,0 +1,6 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/reports/sla/export?format=xlsx"
+method: GET
+queryParams:
+  format: xlsx
+order: 3000

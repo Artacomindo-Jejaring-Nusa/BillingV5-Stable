@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/quick-replies"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "shortcut": "/p",
+      "title": "Konfirmasi Normal",
+      "body": "Jaringan telah normal kembali, mohon verifikasi di sisi cabang."
+    }
+order: 11000

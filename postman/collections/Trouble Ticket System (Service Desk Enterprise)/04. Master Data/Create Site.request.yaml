@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/sites"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "regional_id": 1,
+      "service_id": 1,
+      "code": "BSI-THAMRIN",
+      "name": "BSI KC Thamrin",
+      "ip_hostname": "10.10.10.10",
+      "address": "Jl. MH Thamrin No. 1, Jakarta",
+      "pic_name": "Budi",
+      "pic_phone": "08123456789",
+      "is_active": true
+    }
+order: 7000

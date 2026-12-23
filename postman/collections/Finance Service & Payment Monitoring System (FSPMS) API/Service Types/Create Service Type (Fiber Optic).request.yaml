@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/service-types"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{token}}
+body:
+  type: text
+  content: |-
+    {
+      "name": "Fiber Optic",
+      "status": "ACTIVE",
+      "attribute_schema": [
+        {"name": "bandwidth", "type": "string", "required": true, "label": "Bandwidth Capacity"},
+        {"name": "circuit_id", "type": "string", "required": true, "label": "Circuit ID"}
+      ]
+    }
+order: 2000

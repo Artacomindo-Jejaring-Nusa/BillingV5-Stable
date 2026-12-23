@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/tenants/1"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "name": "PT. Artacomindo Jejaring Nusa",
+      "timezone": "Asia/Jakarta",
+      "ticket_prefix": "ARTA",
+      "is_active": true
+    }
+order: 4000

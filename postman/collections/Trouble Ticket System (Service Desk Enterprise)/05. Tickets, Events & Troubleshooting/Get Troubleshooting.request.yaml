@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/tickets/{{ticket_id}}/troubleshooting"
+method: GET
+order: 10000

@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/sites/promote"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "ticket_id": 1,
+      "code": "BSI-SUDIRMAN"
+    }
+order: 10000
