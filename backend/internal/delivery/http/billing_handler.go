@@ -374,11 +374,13 @@ func (h *BillingHandler) mapToLanggananResponse(ctx context.Context, lang domain
 			displayHargaAwal = &basePrice
 		}
 
+		resp.HargaFinal = basePrice
 		if displayHargaAwal != nil {
 			resp.HargaAwal = displayHargaAwal
-			resp.HargaFinal = h.billingUsecase.GetDiscountedPrice(ctx, resp.Alamat, *displayHargaAwal)
-		} else {
-			resp.HargaFinal = h.billingUsecase.GetDiscountedPrice(ctx, resp.Alamat, basePrice)
+			resp.HargaFinal = *displayHargaAwal
+		}
+		if lang.MetodePembayaran != "Prorate" {
+			resp.HargaFinal = h.billingUsecase.GetDiscountedPrice(ctx, resp.Alamat, resp.HargaFinal)
 		}
 
 		if lang.PaketLayanan.HargaLayanan != nil {

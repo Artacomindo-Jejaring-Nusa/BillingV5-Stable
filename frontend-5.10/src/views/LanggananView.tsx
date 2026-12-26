@@ -828,7 +828,7 @@ export function LanggananView() {
                         <Badge variant="secondary">{item.metode_pembayaran}</Badge>
                       </TableCell>
                       <TableCell className="px-4 py-3.5 font-semibold text-xs whitespace-nowrap">
-                        {formatCurrency(item.harga_final || item.harga_awal)}
+                        {formatCurrency(item.harga_final ?? item.harga_awal)}
                       </TableCell>
                       <TableCell className="px-4 py-3.5 whitespace-nowrap">
                         <Badge variant={statusBadgeVariant(item.status)}>{item.status}</Badge>
@@ -1024,7 +1024,7 @@ export function LanggananView() {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Harga Tagihan</span>
-                      <span className="font-semibold">{formatCurrency(viewTarget.harga_final || viewTarget.harga_awal)}</span>
+                      <span className="font-semibold">{formatCurrency(viewTarget.harga_final ?? viewTarget.harga_awal)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Metode Bayar</span>

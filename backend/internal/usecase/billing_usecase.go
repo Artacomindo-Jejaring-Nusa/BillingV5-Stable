@@ -405,6 +405,27 @@ func (u *billingUsecase) GetDiscountedPrice(ctx context.Context, cluster string,
 	return originalPrice - math.Floor((originalPrice*d.PersentaseDiskon/100.0)+0.5)
 }
 
+func (u *billingUsecase) applyInvoiceDiscount(ctx context.Context, inv *domain.Invoice, method, cluster string, checkDate time.Time) {
+	originalPrice := inv.TotalHarga
+	// Prorate already includes any next-month discount in its stored price.
+	if method != "Prorate" && u.diskonRepo != nil {
+		discountedPrice := u.GetDiscountedPrice(ctx, cluster, originalPrice)
+		if discountedPrice < originalPrice {
+			inv.TotalHarga = discountedPrice
+			activeDiscount, _ := u.diskonRepo.GetActiveForCluster(ctx, strings.TrimSpace(cluster), checkDate)
+			if activeDiscount != nil {
+				inv.DiskonID = &activeDiscount.ID
+				pVal := activeDiscount.PersentaseDiskon
+				inv.DiskonPersen = &pVal
+				dAmount := math.Floor((originalPrice * pVal / 100.0) + 0.5)
+				inv.DiskonAmount = &dAmount
+				inv.HargaSebelumDiskon = &originalPrice
+			}
+		}
+	}
+	inv.TotalHarga = math.Round(inv.TotalHarga)
+}
+
 func (u *billingUsecase) GenerateManualInvoice(ctx context.Context, langgananID uint64) (*domain.Invoice, error) {
 	langganan, err := u.langgananRepo.GetByID(ctx, langgananID)
 	if err != nil || langganan == nil {
@@ -520,6 +541,9 @@ func (u *billingUsecase) GenerateManualInvoice(ctx context.Context, langgananID 
 		NoTelp:        pelanggan.NoTelp,
 		Email:         pelanggan.Email,
 	}
+
+	u.applyInvoiceDiscount(ctx, invoice, langganan.MetodePembayaran, pelanggan.Alamat, now)
+	totalHarga = invoice.TotalHarga
 
 	if dt != nil {
 		invoice.IDPelanggan = dt.IDPelanggan
@@ -1577,24 +1601,7 @@ func (u *billingUsecase) GenerateInvoices(ctx context.Context) error {
 					}
 
 					inv.TotalHarga = originalPrice
-					if l.MetodePembayaran == "Prorate" {
-						// Prorate users do not get discounts (legacy logic)
-					} else {
-						discountedPrice := u.GetDiscountedPrice(ctx, pelanggan.Alamat, originalPrice)
-						if discountedPrice < originalPrice {
-							inv.TotalHarga = discountedPrice
-							activeDiscount, _ := u.diskonRepo.GetActiveForCluster(ctx, strings.TrimSpace(pelanggan.Alamat), today)
-							if activeDiscount != nil {
-								inv.DiskonID = &activeDiscount.ID
-								pVal := activeDiscount.PersentaseDiskon
-								inv.DiskonPersen = &pVal
-								dAmount := math.Floor((originalPrice * pVal / 100.0) + 0.5)
-								inv.DiskonAmount = &dAmount
-								inv.HargaSebelumDiskon = &originalPrice
-							}
-						}
-					}
-					inv.TotalHarga = math.Round(inv.TotalHarga)
+					u.applyInvoiceDiscount(ctx, inv, l.MetodePembayaran, pelanggan.Alamat, today)
 
 					// Calculate tax and format description for Xendit
 					noTelpXendit := utils.NormalizePhoneForXendit(pelanggan.NoTelp)
