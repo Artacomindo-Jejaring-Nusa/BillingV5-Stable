@@ -345,6 +345,7 @@ export function TroubleTicketView() {
     category: '',
     priority: 'medium',
     assigned_to: null as number | null,
+    assign_to_all: true,
   })
 
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -530,6 +531,7 @@ export function TroubleTicketView() {
       category: '',
       priority: 'medium',
       assigned_to: null,
+      assign_to_all: true,
     })
     setTechnicalData([])
     setEvidenceFiles([])
@@ -589,6 +591,7 @@ export function TroubleTicketView() {
         category: formData.category,
         priority: formData.priority,
         assigned_to: formData.assigned_to || null,
+        assign_to_all: formData.assign_to_all,
         evidence: evidenceUrls.length > 0 ? JSON.stringify(evidenceUrls) : null,
       })
       setShowCreateDialog(false)
@@ -1087,18 +1090,18 @@ export function TroubleTicketView() {
                   <div>
                     <Label className="text-sm mb-1.5 block flex items-center gap-1.5">
                       <UserCheck className="h-3.5 w-3.5 text-blue-600" />
-                      Assigned To (Teknisi Only)
+                      Assign To Teknisi
                     </Label>
                     <Select
                       disabled={loadingTeknisi}
-                      value={formData.assigned_to ? String(formData.assigned_to) : '__auto__'}
-                      onValueChange={(v) => setFormData((p) => ({ ...p, assigned_to: v === '__auto__' ? null : Number(v) }))}
+                      value={formData.assigned_to ? String(formData.assigned_to) : '__all__'}
+                      onValueChange={(v) => setFormData((p) => ({ ...p, assigned_to: v === '__all__' ? null : Number(v), assign_to_all: v === '__all__' }))}
                     >
                       <SelectTrigger className="w-full">
-                        <SelectValue placeholder={loadingTeknisi ? 'Loading teknisi...' : 'Auto-Assign berdasarkan lokasi'} />
+                        <SelectValue placeholder={loadingTeknisi ? 'Loading teknisi...' : 'All Teknisi'} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="__auto__">-- Auto-Assign (Kosongkan) --</SelectItem>
+                        <SelectItem value="__all__">All Teknisi</SelectItem>
                         {teknisiUsers.map((u) => (
                           <SelectItem key={u.id} value={String(u.id)}>
                             {u.name || u.nama || u.username || `Teknisi #${u.id}`} ({u.role?.name || 'Teknisi'})
@@ -1107,7 +1110,7 @@ export function TroubleTicketView() {
                       </SelectContent>
                     </Select>
                     <p className="text-[11px] text-muted-foreground mt-1">
-                      Kosongkan (Clear) untuk Auto-Assign berdasarkan lokasi pelanggan
+                      Pilih All Teknisi agar ticket masuk ke antrean bersama teknisi.
                     </p>
                   </div>
                 </div>

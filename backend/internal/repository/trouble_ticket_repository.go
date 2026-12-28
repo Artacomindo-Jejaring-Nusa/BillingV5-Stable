@@ -93,7 +93,7 @@ func (r *troubleTicketRepository) GetByID(ctx context.Context, id uint64) (*doma
 
 func (r *troubleTicketRepository) Create(ctx context.Context, ticket *domain.TroubleTicket) error {
 	// Auto assignment logic if not manually assigned
-	if ticket.AssignedTo == nil || *ticket.AssignedTo == 0 {
+	if !ticket.AssignToAll && (ticket.AssignedTo == nil || *ticket.AssignedTo == 0) {
 		var pelanggan domain.Pelanggan
 		if err := r.db.WithContext(ctx).First(&pelanggan, ticket.PelangganID).Error; err == nil {
 			// Find role ID for 'teknisi' (case-insensitive)

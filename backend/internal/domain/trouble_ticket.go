@@ -56,6 +56,7 @@ type TroubleTicket struct {
 	PendingStart         *time.Time     `gorm:"type:datetime" json:"pending_start"`
 	TotalPendingMinutes  int            `gorm:"default:0;not null" json:"total_pending_minutes"`
 	AssignedTo           *uint64        `gorm:"index" json:"assigned_to"`
+	AssignToAll          bool           `gorm:"-" json:"assign_to_all"`
 	ResolvedAt           *time.Time     `gorm:"type:datetime;index" json:"resolved_at"`
 	ResolutionNotes      *string        `gorm:"type:text" json:"resolution_notes"`
 	CustomerNotified     bool           `gorm:"default:false;not null" json:"customer_notified"`
