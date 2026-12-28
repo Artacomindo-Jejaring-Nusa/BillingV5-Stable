@@ -1114,7 +1114,7 @@ func (u *dataTeknisUsecase) ImportFromCSV(ctx context.Context, csvContent string
 
 func (u *dataTeknisUsecase) Export(ctx context.Context, format string, filters domain.DataTeknisFilterParams) ([]byte, string, error) {
 	headers := []string{
-		"ID", "ID Pelanggan", "Password PPPoE", "Profile PPPoE", "IP Address", 
+		"ID", "Nama Pelanggan", "ID Pelanggan", "Password PPPoE", "Profile PPPoE", "IP Address", 
 		"VLAN", "OLT", "OLT Custom", "PON", "OTB", "ODC", "ODP ID", "ODP Code", "Port ODP", "SN", "ONU Power",
 	}
 	limit := 1000
@@ -1180,6 +1180,10 @@ func (u *dataTeknisUsecase) Export(ctx context.Context, format string, filters d
 				if d.Odp != nil {
 					odpCode = d.Odp.KodeOdp
 				}
+				customerName := ""
+				if d.Pelanggan != nil {
+					customerName = d.Pelanggan.Nama
+				}
 				portOdp := 0
 				if d.PortOdp != nil {
 					portOdp = *d.PortOdp
@@ -1194,7 +1198,7 @@ func (u *dataTeknisUsecase) Export(ctx context.Context, format string, filters d
 				}
 
 				vals := []interface{}{
-					d.ID, d.IDPelanggan, d.PasswordPppoe, profile, ip, 
+					d.ID, customerName, d.IDPelanggan, d.PasswordPppoe, profile, ip, 
 					vlan, olt, oltCustom, pon, otb, odc, odpID, odpCode, portOdp, sn, op,
 				}
 				for c, v := range vals {
@@ -1268,6 +1272,10 @@ func (u *dataTeknisUsecase) Export(ctx context.Context, format string, filters d
 				if d.Odp != nil {
 					odpCode = d.Odp.KodeOdp
 				}
+				customerName := ""
+				if d.Pelanggan != nil {
+					customerName = d.Pelanggan.Nama
+				}
 				portOdp := "0"
 				if d.PortOdp != nil {
 					portOdp = fmt.Sprintf("%d", *d.PortOdp)
@@ -1282,7 +1290,7 @@ func (u *dataTeknisUsecase) Export(ctx context.Context, format string, filters d
 				}
 
 				w.Write([]string{
-					fmt.Sprintf("%d", d.ID), d.IDPelanggan, d.PasswordPppoe, profile, ip,
+					fmt.Sprintf("%d", d.ID), customerName, d.IDPelanggan, d.PasswordPppoe, profile, ip,
 					vlan, olt, oltCustom, pon, otb, odc, odpID, odpCode, portOdp, sn, op,
 				})
 			}
