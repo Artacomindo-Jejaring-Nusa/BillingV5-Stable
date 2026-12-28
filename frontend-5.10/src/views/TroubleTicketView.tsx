@@ -83,6 +83,7 @@ interface TroubleTicket {
     harga_layanan?: { brand: string }
   }
   data_teknis?: { id_pelanggan: string; ip_pelanggan?: string }
+  assign_to_all?: boolean
   assigned_user?: { id: number; name: string }
   downtime_start?: string | null
   downtime_end?: string | null
@@ -121,15 +122,6 @@ interface DataTeknis {
   pon?: string
   port_odp?: string
   sn?: string
-}
-
-interface TechnicianUser {
-  id: number
-  name: string
-  nama?: string
-  username?: string
-  email?: string
-  role?: { name: string }
 }
 
 const statusOptions = [
@@ -330,10 +322,8 @@ export function TroubleTicketView() {
   // Create form
   const [customers, setCustomers] = useState<Customer[]>([])
   const [technicalData, setTechnicalData] = useState<DataTeknis[]>([])
-  const [teknisiUsers, setTeknisiUsers] = useState<TechnicianUser[]>([])
   const [loadingCustomers, setLoadingCustomers] = useState(false)
   const [loadingTechData, setLoadingTechData] = useState(false)
-  const [loadingTeknisi, setLoadingTeknisi] = useState(false)
   const [customerSearch, setCustomerSearch] = useState('')
   const [filteredCustomers, setFilteredCustomers] = useState<Customer[]>([])
   const [evidenceFiles, setEvidenceFiles] = useState<File[]>([])
@@ -344,8 +334,6 @@ export function TroubleTicketView() {
     description: '',
     category: '',
     priority: 'medium',
-    assigned_to: null as number | null,
-    assign_to_all: true,
   })
 
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -492,36 +480,6 @@ export function TroubleTicketView() {
     }
   }
 
-  const fetchTeknisiUsers = async () => {
-    setLoadingTeknisi(true)
-    try {
-      let r
-      try {
-        r = await apiClient.get('/trouble-tickets/technicians')
-      } catch {
-        r = await apiClient.get('/users?limit=1000')
-      }
-      const raw: TechnicianUser[] = r.data.data || r.data || []
-      const seenIds = new Set<number>()
-      const seenNames = new Set<string>()
-      const filtered = raw.filter((u) => {
-        if (seenIds.has(u.id)) return false
-        seenIds.add(u.id)
-        if (u.role?.name && u.role.name !== 'Teknisi') return false
-        const n = (u.name || u.nama || '').trim().toLowerCase()
-        if (n && seenNames.has(n)) return false
-        if (n) seenNames.add(n)
-        return true
-      })
-      filtered.sort((a, b) => (a.name || '').localeCompare(b.name || ''))
-      setTeknisiUsers(filtered)
-    } catch {
-      setTeknisiUsers([])
-    } finally {
-      setLoadingTeknisi(false)
-    }
-  }
-
   const openCreateDialog = () => {
     setFormData({
       pelanggan_id: 0,
@@ -530,15 +488,12 @@ export function TroubleTicketView() {
       description: '',
       category: '',
       priority: 'medium',
-      assigned_to: null,
-      assign_to_all: true,
     })
     setTechnicalData([])
     setEvidenceFiles([])
     setCustomerSearch('')
     setShowCreateDialog(true)
     fetchCustomers()
-    fetchTeknisiUsers()
   }
 
   useEffect(() => {
@@ -590,8 +545,8 @@ export function TroubleTicketView() {
         description: formData.description,
         category: formData.category,
         priority: formData.priority,
-        assigned_to: formData.assigned_to || null,
-        assign_to_all: formData.assign_to_all,
+        assigned_to: null,
+        assign_to_all: true,
         evidence: evidenceUrls.length > 0 ? JSON.stringify(evidenceUrls) : null,
       })
       setShowCreateDialog(false)
@@ -830,7 +785,7 @@ export function TroubleTicketView() {
                             <span className="text-sm text-foreground/90">{t.assigned_user.name}</span>
                           </div>
                         ) : (
-                          <span className="text-xs text-muted-foreground">Unassigned</span>
+                          <span className="text-xs text-muted-foreground">{t.assign_to_all ? 'Semua Teknisi' : 'Unassigned'}</span>
                         )}
                       </TableCell>
                       <TableCell>
@@ -1088,30 +1043,16 @@ export function TroubleTicketView() {
                     </Select>
                   </div>
                   <div>
-                    <Label className="text-sm mb-1.5 block flex items-center gap-1.5">
+                    <Label htmlFor="ticket-assignee" className="text-sm mb-1.5 flex items-center gap-1.5">
                       <UserCheck className="h-3.5 w-3.5 text-blue-600" />
                       Assign To Teknisi
                     </Label>
-                    <Select
-                      disabled={loadingTeknisi}
-                      value={formData.assigned_to ? String(formData.assigned_to) : '__all__'}
-                      onValueChange={(v) => setFormData((p) => ({ ...p, assigned_to: v === '__all__' ? null : Number(v), assign_to_all: v === '__all__' }))}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder={loadingTeknisi ? 'Loading teknisi...' : 'All Teknisi'} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="__all__">All Teknisi</SelectItem>
-                        {teknisiUsers.map((u) => (
-                          <SelectItem key={u.id} value={String(u.id)}>
-                            {u.name || u.nama || u.username || `Teknisi #${u.id}`} ({u.role?.name || 'Teknisi'})
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <p className="text-[11px] text-muted-foreground mt-1">
-                      Pilih All Teknisi agar ticket masuk ke antrean bersama teknisi.
-                    </p>
+                    <Input
+                      id="ticket-assignee"
+                      value="Semua Teknisi"
+                      disabled
+                      className="bg-muted text-muted-foreground disabled:opacity-100"
+                    />
                   </div>
                 </div>
               </div>

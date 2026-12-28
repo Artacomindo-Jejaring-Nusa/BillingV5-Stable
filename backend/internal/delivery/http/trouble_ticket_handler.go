@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	"billing-backend/internal/domain"
@@ -107,6 +108,7 @@ func (h *TroubleTicketHandler) FetchAll(c *gin.Context) {
 	if assignedToStr := c.Query("assigned_to"); assignedToStr != "" {
 		if aid, err := strconv.ParseUint(assignedToStr, 10, 64); err == nil {
 			filters["assigned_to"] = aid
+			filters["include_shared"] = strings.EqualFold(c.GetString("role"), "Teknisi") && c.GetString("user_id") == strconv.FormatUint(aid, 10)
 		}
 	}
 
@@ -116,11 +118,22 @@ func (h *TroubleTicketHandler) FetchAll(c *gin.Context) {
 		return
 	}
 
+	for i := range tickets {
+		tickets[i].AssignToAll = sharedTicket(&tickets[i])
+	}
 	c.JSON(http.StatusOK, gin.H{
 		"data":  tickets,
 		"total": total,
 		"page":  page,
 	})
+}
+
+func sharedTicket(ticket *domain.TroubleTicket) bool {
+	switch domain.TicketStatus(strings.ToLower(string(ticket.Status))) {
+	case domain.TicketStatusOpen, domain.TicketStatusInProgress, domain.TicketStatusPendingCustomer, domain.TicketStatusPendingVendor:
+		return ticket.AssignedTo == nil
+	}
+	return false
 }
 
 func (h *TroubleTicketHandler) GetByID(c *gin.Context) {
@@ -136,6 +149,7 @@ func (h *TroubleTicketHandler) GetByID(c *gin.Context) {
 		return
 	}
 
+	ticket.AssignToAll = sharedTicket(ticket)
 	c.JSON(http.StatusOK, gin.H{"data": ticket})
 }
 

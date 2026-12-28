@@ -84,6 +84,7 @@ interface TroubleTicket {
     olt?: string
     pon?: string
   }
+  assign_to_all?: boolean
   assigned_user?: {
     id: number
     name: string
@@ -705,7 +706,7 @@ export function TroubleTicketActionView() {
                     <div className="flex items-center gap-2">
                       <UserPlus className="h-4 w-4 text-purple-600 shrink-0" />
                       <span className="text-sm">
-                        Assigned: <strong className="text-foreground">{ticket.assigned_user?.name || 'Unassigned'}</strong>
+                        Assigned: <strong className="text-foreground">{ticket.assigned_user?.name || (ticket.assign_to_all ? 'Semua Teknisi' : 'Unassigned')}</strong>
                       </span>
                     </div>
                     {ticket.data_teknis && (

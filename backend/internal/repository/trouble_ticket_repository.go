@@ -43,7 +43,11 @@ func (r *troubleTicketRepository) GetAll(ctx context.Context, limit, offset int,
 		query = query.Where("category = ?", category)
 	}
 	if assignedTo, ok := filters["assigned_to"]; ok && assignedTo != nil {
-		query = query.Where("assigned_to = ?", assignedTo)
+		if filters["include_shared"] == true {
+			query = query.Where("(trouble_ticket.assigned_to = ? OR (trouble_ticket.assigned_to IS NULL AND LOWER(trouble_ticket.status) IN ('open', 'in_progress', 'pending_customer', 'pending_vendor')))", assignedTo)
+		} else {
+			query = query.Where("trouble_ticket.assigned_to = ?", assignedTo)
+		}
 	}
 	if pelangganID, ok := filters["pelanggan_id"]; ok && pelangganID != nil {
 		query = query.Where("pelanggan_id = ?", pelangganID)

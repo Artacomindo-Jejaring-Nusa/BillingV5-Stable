@@ -392,7 +392,7 @@ export function TroubleTicketReportView() {
             resolved_at: t.resolved_at,
             total_downtime_minutes: t.total_downtime_minutes || 0,
             downtime_hours: t.total_downtime_minutes ? (t.total_downtime_minutes / 60).toFixed(2) : '0',
-            assigned_to: t.assigned_user?.name || 'Belum ditugaskan',
+            assigned_to: t.assigned_user?.name || (t.assign_to_all ? 'Semua Teknisi' : 'Belum ditugaskan'),
             latest_actions: latestActions,
           } as TicketDetailItem
         })
@@ -515,7 +515,7 @@ export function TroubleTicketReportView() {
         ip_pelanggan: t.data_teknis?.ip_pelanggan || '-',
         status: formatStatus(t.status || ''),
         category: formatCategory(t.category || ''),
-        assigned_to: t.assigned_user?.name || 'Unassigned',
+        assigned_to: t.assigned_user?.name || (t.assign_to_all ? 'Semua Teknisi' : 'Unassigned'),
         downtime_minutes: t.total_downtime_minutes || 0,
         created_at: t.created_at ? new Date(t.created_at).toLocaleString('id-ID') : '-',
         resolved_at: t.resolved_at ? new Date(t.resolved_at).toLocaleString('id-ID') : '-',
