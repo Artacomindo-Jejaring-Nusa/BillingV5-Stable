@@ -49,7 +49,7 @@
     "@types/lodash": "^4.17.20",
     "@vue-leaflet/vue-leaflet": "^0.10.1",
     "@zxing/library": "^0.21.3",
-    "axios": "^1.18.0",
+    "axios": "^1.23.0",
     "chart.js": "^4.4.0",
     "d3-force": "^3.0.0",
     "echarts": "^6.1.0",
