@@ -225,8 +225,11 @@ func (r *dataTeknisRepository) GetPendingSync(ctx context.Context) ([]domain.Dat
 func (r *dataTeknisRepository) GetUnconfiguredPelanggan(ctx context.Context, search string) ([]domain.Pelanggan, error) {
 	var list []domain.Pelanggan
 	query := r.db.WithContext(ctx).Table("pelanggan").
-		Select("pelanggan.id, pelanggan.nama, pelanggan.alamat, pelanggan.alamat_2, pelanggan.layanan, pelanggan.created_at").
+		Select("pelanggan.id, pelanggan.customer_id, pelanggan.nama, pelanggan.alamat, pelanggan.alamat_2, pelanggan.layanan, pelanggan.created_at").
 		Joins("LEFT JOIN data_teknis ON data_teknis.pelanggan_id = pelanggan.id").
+		Preload("Langganan", func(db *gorm.DB) *gorm.DB {
+			return db.Select("id", "pelanggan_id", "status").Order("CASE WHEN status = 'Berhenti' THEN 1 ELSE 0 END, id DESC")
+		}).
 		Where("pelanggan.deleted_at IS NULL AND data_teknis.id IS NULL")
 
 	if search != "" {

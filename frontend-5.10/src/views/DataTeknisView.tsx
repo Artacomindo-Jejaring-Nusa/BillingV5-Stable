@@ -1,4 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { Popover } from 'radix-ui'
 import {
   Area,
   AreaChart,
@@ -96,6 +98,114 @@ interface SelectOption {
   layanan?: string
 }
 
+interface PelangganOption extends SelectOption {
+  customer_id?: string | null
+  alamat?: string
+  status_langganan?: string | null
+}
+
+function PelangganLabel({ pelanggan }: { pelanggan: PelangganOption }) {
+  const status = pelanggan.status_langganan
+  return (
+    <>
+      <span className="min-w-0 flex-1 text-left">
+        <span className="block truncate">{pelanggan.nama}</span>
+        <span className="block truncate text-xs text-muted-foreground">
+          {[pelanggan.customer_id, pelanggan.alamat].filter(Boolean).join(' · ')}
+        </span>
+      </span>
+      {status === null ? (
+        <Badge className="bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">Baru</Badge>
+      ) : status === 'Berhenti' ? (
+        <Badge className="bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200">Berhenti</Badge>
+      ) : status ? (
+        <Badge variant="secondary">{status}</Badge>
+      ) : null}
+    </>
+  )
+}
+
+function PelangganSearch({ onSelect }: { onSelect: (pelanggan: PelangganOption) => void }) {
+  const [search, setSearch] = useState('')
+  const [query, setQuery] = useState('')
+  const searchInput = useRef<HTMLInputElement>(null)
+  const results = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(search.trim()), 250)
+    return () => clearTimeout(timer)
+  }, [search])
+
+  const { data = [], isPending, isError, refetch } = useQuery({
+    queryKey: ['unconfigured-pelanggan', query],
+    queryFn: async ({ signal }) => {
+      const res = await apiClient.get<PelangganOption[]>('/data_teknis/unconfigured-pelanggan', {
+        params: { search: query },
+        signal,
+      })
+      return res.data
+    },
+    gcTime: 0,
+  })
+
+  return (
+    <>
+      <div className="relative border-b p-2">
+        <Search className="absolute left-5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          ref={searchInput}
+          type="search"
+          className="pl-9"
+          aria-label="Cari nama pelanggan"
+          placeholder="Cari nama pelanggan..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          onKeyDown={(e) => {
+            if (!e.nativeEvent.isComposing && (e.key === 'Enter' || e.key === 'ArrowDown')) {
+              e.preventDefault()
+              const first = results.current?.querySelector<HTMLButtonElement>('button[data-pelanggan]')
+              if (e.key === 'Enter' && data.length === 1) first?.click()
+              else first?.focus()
+            }
+          }}
+        />
+      </div>
+      <div ref={results} className="overflow-y-auto overscroll-contain p-1 text-sm">
+        {isPending || query !== search.trim() ? (
+          <p role="status" className="p-3 text-muted-foreground">Mencari pelanggan...</p>
+        ) : isError ? (
+          <div role="alert" className="p-3">
+            Gagal memuat pelanggan. <Button type="button" variant="link" onClick={() => void refetch()}>Coba lagi</Button>
+          </div>
+        ) : data.length === 0 ? (
+          <p role="status" className="p-3 text-muted-foreground">
+            Pelanggan tidak ditemukan. Hanya pelanggan yang belum memiliki Data Teknis yang ditampilkan.
+          </p>
+        ) : data.map((p) => (
+          <Popover.Close key={p.id} asChild>
+            <button
+              type="button"
+              data-pelanggan={p.id}
+              className="flex w-full items-center gap-2 rounded-sm px-3 py-2 hover:bg-accent focus-visible:bg-accent"
+              onClick={() => onSelect(p)}
+              onKeyDown={(e) => {
+                if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+                e.preventDefault()
+                const button = e.currentTarget
+                const next = e.key === 'ArrowDown' ? button.nextElementSibling : button.previousElementSibling
+                if (next instanceof HTMLButtonElement) next.focus()
+                else if (e.key === 'ArrowUp') searchInput.current?.focus()
+              }}
+            >
+              <PelangganLabel pelanggan={p} />
+            </button>
+          </Popover.Close>
+        ))}
+      </div>
+    </>
+  )
+}
+
 interface LiveTrafficData {
   online: boolean
   username: string
@@ -183,7 +293,7 @@ export function DataTeknisView() {
   const [vlanOptions, setVlanOptions] = useState<string[]>([])
   const [mikrotikServers, setMikrotikServers] = useState<SelectOption[]>([])
   const [odpList, setOdpList] = useState<Array<{ id: number; nama_odp?: string; kode_odp?: string }>>([])
-  const [unconfiguredPelanggan, setUnconfiguredPelanggan] = useState<SelectOption[]>([])
+  const [selectedPelanggan, setSelectedPelanggan] = useState<PelangganOption | null>(null)
 
   // Filters & Pagination
   const [searchQuery, setSearchQuery] = useState('')
@@ -250,6 +360,7 @@ export function DataTeknisView() {
   const [profileSearch, setProfileSearch] = useState('')
   const [liveProfiles, setLiveProfiles] = useState<Array<{ profile_name: string; usage_count: number }>>([])
   const [profilesLoading, setProfilesLoading] = useState(false)
+  const profileRequest = useRef(0)
   const paketLayananRef = useRef<Array<{ id: number; nama_paket: string }>>([])
 
   const [deleteTarget, setDeleteTarget] = useState<DataTeknisItem | null>(null)
@@ -395,25 +506,18 @@ export function DataTeknisView() {
 
   const fetchLiveProfiles = useCallback(
     async (pelangganId: number, serverId: number, layananHint?: string) => {
-      if (!pelangganId || !serverId) {
-        setLiveProfiles([])
-        return
-      }
-      setProfilesLoading(true)
+      const request = ++profileRequest.current
+      setLiveProfiles([])
+      setProfilesLoading(Boolean(pelangganId && serverId))
+      if (!pelangganId || !serverId) return
       try {
-        let layanan =
-          layananHint ||
-          unconfiguredPelanggan.find((p) => p.id === pelangganId)?.layanan ||
-          ''
+        let layanan = layananHint || ''
         if (!layanan) {
           const pelRes = await apiClient.get(`/data_teknis/pelanggan-detail/${pelangganId}`)
           const pelDetail = pelRes.data?.data ?? pelRes.data
           layanan = pelDetail?.layanan || ''
         }
-        if (!layanan) {
-          setLiveProfiles([])
-          return
-        }
+        if (!layanan || request !== profileRequest.current) return
         if (paketLayananRef.current.length === 0) {
           const pktRes = await apiClient.get('/paket_layanan')
           const rawPkt = Array.isArray(pktRes.data) ? pktRes.data : pktRes.data?.data || []
@@ -427,25 +531,25 @@ export function DataTeknisView() {
               cleanLayanan.includes(p.nama_paket?.trim().toLowerCase()) ||
               p.nama_paket?.trim().toLowerCase().includes(cleanLayanan)
           )
-        if (!paket) {
-          setLiveProfiles([])
-          return
-        }
+        if (!paket || request !== profileRequest.current) return
         const res = await apiClient.get(
           `/data_teknis/available-profiles/${paket.id}/${pelangganId}?mikrotik_server_id=${serverId}`
         )
-        setLiveProfiles(Array.isArray(res.data) ? res.data : [])
+        if (request === profileRequest.current) setLiveProfiles(Array.isArray(res.data) ? res.data : [])
       } catch {
-        setLiveProfiles([])
+        if (request === profileRequest.current) setLiveProfiles([])
       } finally {
-        setProfilesLoading(false)
+        if (request === profileRequest.current) setProfilesLoading(false)
       }
     },
-    [unconfiguredPelanggan]
+    []
   )
 
-  const openCreate = async () => {
+  const openCreate = () => {
+    profileRequest.current++
+    setProfilesLoading(false)
     setEditingId(null)
+    setSelectedPelanggan(null)
     setForm(emptyForm())
     setFormStep(1)
     setSpeedtestFile(null)
@@ -455,17 +559,13 @@ export function DataTeknisView() {
     setLiveProfiles([])
     setProfileSearch('')
     setFormOpen(true)
-    try {
-      const res = await apiClient.get('/data_teknis/unconfigured-pelanggan')
-      const items = Array.isArray(res.data) ? res.data : res.data?.data || []
-      setUnconfiguredPelanggan(items)
-    } catch {
-      setUnconfiguredPelanggan([])
-    }
   }
 
   const openEdit = (item: DataTeknisItem) => {
+    profileRequest.current++
+    setProfilesLoading(false)
     setEditingId(item.id)
+    setSelectedPelanggan(null)
     setForm({ ...item })
     setFormStep(1)
     setSpeedtestFile(null)
@@ -504,7 +604,9 @@ export function DataTeknisView() {
     if (serverId) {
       await Promise.all([
         fetchServerIpInfo(serverId, !editingId),
-        form.pelanggan_id ? fetchLiveProfiles(form.pelanggan_id, serverId, form.pelanggan?.layanan) : Promise.resolve(),
+        form.pelanggan_id
+          ? fetchLiveProfiles(form.pelanggan_id, serverId, selectedPelanggan?.layanan ?? form.pelanggan?.layanan)
+          : Promise.resolve(),
       ])
     } else {
       setAvailableIps([])
@@ -585,7 +687,12 @@ export function DataTeknisView() {
       } else {
         await apiClient.post('/data_teknis', payload)
         await fetchDataTeknis()
-        setFeedback({ type: 'success', text: 'Data teknis berhasil ditambahkan.' })
+        setFeedback({
+          type: 'success',
+          text: selectedPelanggan?.status_langganan === 'Berhenti'
+            ? 'Data Teknis tersimpan. Hubungi Finance untuk mengaktifkan kembali langganan lama.'
+            : 'Data teknis berhasil ditambahkan.',
+        })
       }
       setFormOpen(false)
     } catch (err: unknown) {
@@ -806,7 +913,7 @@ export function DataTeknisView() {
             Export CSV
           </Button>
           {canCreate && (
-            <Button size="sm" onClick={() => void openCreate()}>
+            <Button size="sm" onClick={openCreate}>
               <Plus className="mr-1.5 h-4 w-4" />
               Tambah Data
             </Button>
@@ -1303,32 +1410,52 @@ export function DataTeknisView() {
                 <h3 className="text-base font-semibold">Informasi Jaringan</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {!editingId && (
-                    <div className="space-y-1.5 sm:col-span-2">
-                      <Label>
+                    <div className="min-w-0 space-y-1.5 sm:col-span-2">
+                      <Label htmlFor="data-teknis-pelanggan">
                         Pilih Pelanggan <span className="text-destructive">*</span>
                       </Label>
-                      <Select
-                        value={form.pelanggan_id ? String(form.pelanggan_id) : ''}
-                        onValueChange={(v) => {
-                          setFormError('')
-                          const pelId = Number(v)
-                          setForm((prev) => ({ ...prev, pelanggan_id: pelId }))
-                          if (form.mikrotik_server_id) {
-                            void fetchLiveProfiles(pelId, form.mikrotik_server_id)
-                          }
-                        }}
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Pilih pelanggan yang belum terkonfigurasi..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {unconfiguredPelanggan.map((p) => (
-                            <SelectItem key={p.id} value={String(p.id)}>
-                              {p.nama}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <Popover.Root modal>
+                        <Popover.Trigger asChild>
+                          <Button
+                            id="data-teknis-pelanggan"
+                            type="button"
+                            variant="outline"
+                            className="h-auto min-h-9 w-full justify-between font-normal"
+                          >
+                            {selectedPelanggan ? (
+                              <PelangganLabel pelanggan={selectedPelanggan} />
+                            ) : (
+                              <span className="truncate text-muted-foreground">Pilih atau cari pelanggan...</span>
+                            )}
+                            <ChevronDown className="opacity-50" />
+                          </Button>
+                        </Popover.Trigger>
+                        <Popover.Portal>
+                          <Popover.Content
+                            aria-label="Pelanggan tanpa Data Teknis"
+                            sideOffset={4}
+                            collisionPadding={12}
+                            className="z-50 flex max-h-[min(22rem,var(--radix-popover-content-available-height))] w-[var(--radix-popover-trigger-width)] flex-col overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md"
+                          >
+                            <PelangganSearch onSelect={(p) => {
+                              setFormError('')
+                              setSelectedPelanggan(p)
+                              if (form.pelanggan_id === p.id) return
+                              setForm((prev) => ({ ...prev, pelanggan_id: p.id, profile_pppoe: '' }))
+                              setProfileSearch('')
+                              if (form.mikrotik_server_id) {
+                                void fetchLiveProfiles(p.id, form.mikrotik_server_id, p.layanan)
+                              }
+                            }} />
+                          </Popover.Content>
+                        </Popover.Portal>
+                      </Popover.Root>
+                      {selectedPelanggan?.status_langganan === 'Berhenti' && (
+                        <p role="status" className="text-sm text-amber-900 dark:text-amber-200">
+                          Akun PPPoE bisa langsung aktif saat Data Teknis disimpan. Koordinasikan pemasangan ulang
+                          dengan Finance untuk mengaktifkan kembali langganan lama.
+                        </p>
+                      )}
                     </div>
                   )}
 

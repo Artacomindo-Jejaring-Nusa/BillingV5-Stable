@@ -762,12 +762,18 @@ func (u *dataTeknisUsecase) GetUnconfiguredPelanggan(ctx context.Context, search
 		if p.Layanan != nil {
 			layananStr = *p.Layanan
 		}
+		var statusLangganan *string
+		if len(p.Langganan) > 0 {
+			statusLangganan = &p.Langganan[0].Status
+		}
 		result = append(result, map[string]interface{}{
-			"id":         p.ID,
-			"nama":       p.Nama,
-			"alamat":     alamatDisplay,
-			"layanan":    layananStr,
-			"created_at": p.CreatedAt,
+			"id":               p.ID,
+			"customer_id":      p.CustomerID,
+			"nama":             p.Nama,
+			"alamat":           alamatDisplay,
+			"layanan":          layananStr,
+			"created_at":       p.CreatedAt,
+			"status_langganan": statusLangganan,
 		})
 	}
 	return result, nil
